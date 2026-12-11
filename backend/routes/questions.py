@@ -5,10 +5,10 @@ from schemas.metier import *
 from routes import bp
 from sqlalchemy.orm import raiseload
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 @bp.route('/question/<string:libelle>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def get_question_without_relations(libelle):
     if not libelle:
         logger.info(f" Aucune question trouvée")
@@ -31,7 +31,7 @@ def get_question_without_relations(libelle):
 
 @bp.route('/questions', defaults={'limit': None} ,methods=['GET'])
 @bp.route('/questions/<int:limit>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def get_questions(limit):
     if limit:
         questions = Question.query.filter(Question.indications != "",Question.metrique <= limit).order_by(Question.metrique).all()
@@ -44,7 +44,7 @@ def get_questions(limit):
     return jsonify(questionObj)
 
 @bp.route('/questions/completes', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def get_questions_completes():
     """Toutes les questions notées du questionnaire, y compris « Synthèse » et
     « Enracinement » qui n'ont pas d'indications et sont donc absentes de /questions.

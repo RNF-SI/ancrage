@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, Inject, inject, OnDestroy, signal } from '@angular/core';
+
+import { Component, effect, Inject, inject, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,14 +19,14 @@ import { Subscription } from 'rxjs';
     selector: 'app-alerte-statut-entretien',
     templateUrl: './alerte-statut-entretien.component.html',
     styleUrls: ['./alerte-statut-entretien.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-      CommonModule, 
-      MatDialogModule, 
-      MatButtonModule, 
-      MatFormFieldModule, 
-      ReactiveFormsModule, 
-      MatSelectModule
-    ]
+    MatDialogModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    ReactiveFormsModule,
+    MatSelectModule
+]
 })
 export class AlerteStatutEntretienComponent implements OnDestroy{
   constructor(

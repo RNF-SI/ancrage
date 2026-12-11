@@ -44,11 +44,28 @@ h4 {
     margin-top: 1% !important;
 }
 
-/* Toasts ngx-toastr : affichés sous la navbar */
-.toast-container.toast-below-nav {
-    top: 222px !important;
-    right: 12px;
-    left: auto;
+/* Notifications (NotificationService, MatSnackBar) : affichées sous la navbar */
+.mat-mdc-snack-bar-container.notification {
+    margin-top: 222px;
+    margin-right: 12px;
+    --mat-snack-bar-supporting-text-color: #fff;
+    --mat-snack-bar-button-color: #fff;
+}
+
+.notification-succes {
+    --mat-snack-bar-container-color: #51a351;
+}
+
+.notification-info {
+    --mat-snack-bar-container-color: #2f96b4;
+}
+
+.notification-avertissement {
+    --mat-snack-bar-container-color: #f89406;
+}
+
+.notification-erreur {
+    --mat-snack-bar-container-color: #bd362f;
 }
 
 .title {

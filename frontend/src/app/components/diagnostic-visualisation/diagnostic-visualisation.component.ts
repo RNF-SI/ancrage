@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, ViewChild,signal, effect } from '@angular/core';
+import { Component, inject, OnDestroy, ViewChild, signal, effect, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
@@ -10,7 +10,7 @@ import { Site } from '@app/models/site.model';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { forkJoin, Subscription } from 'rxjs';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 import { SiteService } from '@app/services/sites.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -28,11 +28,11 @@ import { TableauStructuresComponent } from "../parts/tableau-structures/tableau-
 import { Document } from '@app/models/document.model';
 import { MapComponent } from '../parts/map/map.component';
 import { MotsClesZoneComponent } from '../parts/mots-cles-zone/mots-cles-zone.component';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AlerteDatePublicationComponent } from '../alertes/alerte-date-publication/alerte-date-publication.component';
 import { MatMomentDateModule } from '@angular/material-moment-adapter';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 import { AlerteDesactivationDiagComponent } from '../alertes/alerte-desactivation-diag/alerte-desactivation-diag.component';
 import { AlerteRenameFichierComponent } from '../alertes/alerte-rename-fichier/alerte-rename-fichier.component';
 import { StateService } from '@app/services/state.service';
@@ -48,9 +48,9 @@ import { ImportComponent } from "../parts/import/import.component";
     templateUrl: './diagnostic-visualisation.component.html',
     styleUrls: ['./diagnostic-visualisation.component.css'],
     standalone:true,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
     ListeActeursComponent,
-    CommonModule,
     MatButtonModule,
     MatChipsModule,
     MatIconModule,
@@ -160,7 +160,7 @@ export class DiagnosticVisualisationComponent implements OnDestroy{
           this.diag = cached;
           this.actors.set(cached.acteurs ?? []);
           this.displayedActorsForMap.set(cached.acteurs ?? []);
-          const user = this.authService.getCurrentUser();
+          const user = this.authService.getCurrentUser()!;
           this.id_role.set(user.id_role);
           this.is_read_only.set(!(user.id_role === cached.created_by) || !!cached.is_read_only);
           this.isLoading = false;
@@ -180,7 +180,7 @@ export class DiagnosticVisualisationComponent implements OnDestroy{
           this.themes.set(themes);
           this.actors.set(this.diagnostic().acteurs);
           this.displayedActorsForMap.set(this.diagnostic().acteurs);
-          const user = this.authService.getCurrentUser();
+          const user = this.authService.getCurrentUser()!;
           this.id_role.set(user.id_role);
 
           const isOwner = user.id_role === diag.created_by;

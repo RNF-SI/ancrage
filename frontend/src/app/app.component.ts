@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { FaIconLibrary, FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { fab } from '@fortawesome/free-brands-svg-icons';
@@ -26,6 +26,7 @@ const dynamicScripts = [
       RouterModule,
       FontAwesomeModule,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone:true
 })
 export class AppComponent implements OnInit{

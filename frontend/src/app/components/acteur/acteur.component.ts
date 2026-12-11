@@ -1,14 +1,14 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
+
+import { Component, computed, effect, inject, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { Acteur } from '@app/models/acteur.model';
 import { Commune } from '@app/models/commune.model';
 import { Nomenclature } from '@app/models/nomenclature.model';
@@ -22,7 +22,7 @@ import { Diagnostic } from '@app/models/diagnostic.model';
 import { SiteService } from '@app/services/sites.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 import { StateService } from '@app/services/state.service';
 import { filterCommunes } from '@app/utils/filter-communes';
 
@@ -31,18 +31,18 @@ import { filterCommunes } from '@app/utils/filter-communes';
     selector: 'app-acteur',
     templateUrl: './acteur.component.html',
     styleUrls: ['./acteur.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-      CommonModule, 
-      MatFormFieldModule, 
-      ReactiveFormsModule, 
-      MatSelectModule, 
-      FormsModule, 
-      MatInputModule, 
-      MatAutocompleteModule, 
-      MatButtonModule, 
-      MatProgressSpinnerModule,
-      LoadingSpinnerComponent
-    ]
+    MatFormFieldModule,
+    ReactiveFormsModule,
+    MatSelectModule,
+    FormsModule,
+    MatInputModule,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    LoadingSpinnerComponent
+]
 
 })
 export class ActeurComponent implements OnDestroy{
@@ -75,7 +75,7 @@ export class ActeurComponent implements OnDestroy{
   private authService = inject(AuthService);
   private actorSubscription?:Subscription;
   private actorService = inject(ActeurService);
-  private toastr = inject(ToastrService);
+  private toastr = inject(NotificationService);
   private siteService = inject(SiteService);
   private diagnosticService = inject(DiagnosticService);
   user_id=0;
@@ -118,7 +118,7 @@ export class ActeurComponent implements OnDestroy{
         this.title = this.labels.modifyActor;
         this.id_actor.set(id);
         this.slug.set(slugValue);
-        this.user_id = this.authService.getCurrentUser().id_role;
+        this.user_id = this.authService.getCurrentUser()!.id_role;
         const actor$ = this.actorService.get(this.id_actor(),this.slug());
         forkJoin([actor$, communes$, profils$,categories$]).subscribe(([actor,communes, profils,categories]) => {
           this.actor.set(actor);

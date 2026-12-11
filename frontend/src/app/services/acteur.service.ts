@@ -14,13 +14,10 @@ export class ActeurService {
   private GET_ALL_URL = environment.flask_server+'acteurs';
   private BASE_URL = environment.flask_server+'acteur/';
   private http = inject(HttpClient);
-  private token = localStorage.getItem('tk_id_token');
 
   //Récupère les acteurs en fonction des sites
   getAllBySItes(json:any): Observable<Acteur[]> {
-    return this.http.post<IActeur[]>(this.GET_ALL_URL+'/sites',json,{
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.post<IActeur[]>(this.GET_ALL_URL+'/sites',json).pipe(
       shareReplay(1),
       map(acteurJsonArray => {
         return acteurJsonArray.map<Acteur>(
@@ -31,9 +28,7 @@ export class ActeurService {
   }
 
   getAllByDiag(id_diagnostic:number): Observable<Acteur[]> {
-    return this.http.get<IActeur[]>(this.GET_ALL_URL+'/diagnostic/'+id_diagnostic,{
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.get<IActeur[]>(this.GET_ALL_URL+'/diagnostic/'+id_diagnostic).pipe(
       shareReplay(1),
       map(acteurJsonArray => {
         return acteurJsonArray.map<Acteur>(
@@ -44,17 +39,13 @@ export class ActeurService {
   }
 
   getAllByDiagForExport(id_diagnostic: number): Observable<Acteur[]> {
-    return this.http.get<IActeur[]>(this.GET_ALL_URL + '/diagnostic/' + id_diagnostic + '/export', {
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.get<IActeur[]>(this.GET_ALL_URL + '/diagnostic/' + id_diagnostic + '/export').pipe(
       map(acteurJsonArray => acteurJsonArray.map(acteurJson => Acteur.fromJson(acteurJson)))
     );
   }
 
   getAllByDiagForFullExport(id_diagnostic: number): Observable<Acteur[]> {
-    return this.http.get<IActeur[]>(this.GET_ALL_URL + '/diagnostic/' + id_diagnostic + '/export-complet', {
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.get<IActeur[]>(this.GET_ALL_URL + '/diagnostic/' + id_diagnostic + '/export-complet').pipe(
       map(acteurJsonArray => acteurJsonArray.map(acteurJson => Acteur.fromJson(acteurJson)))
     );
   }
@@ -62,18 +53,14 @@ export class ActeurService {
   //Modifie l'état de l'entretien
   modifiyInterviewState(json:any,id_acteur: number,id_state:number): Observable<Acteur> {
     const route = this.BASE_URL + 'state/'+ id_acteur + '/' + id_state;
-    return this.http.put<IActeur>(route, json,{
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.put<IActeur>(route, json).pipe(
       map(acteurJson => Acteur.fromJson(acteurJson))
     );
   }
 
   //Récupère un acteur
   get(id: number,slug:string): Observable<Acteur> {
-    return this.http.get<IActeur>(this.BASE_URL + id + '/'+ slug,{
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.get<IActeur>(this.BASE_URL + id + '/'+ slug).pipe(
       shareReplay(1),
       map(acteurJson => Acteur.fromJson(acteurJson))
     );
@@ -81,9 +68,7 @@ export class ActeurService {
 
   //Ajoute un acteur
   add(acteur: Acteur): Observable<Acteur> {
-    return this.http.post<IActeur>(this.BASE_URL, acteur.toJson(),{
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.post<IActeur>(this.BASE_URL, acteur.toJson()).pipe(
       map(acteurJson => Acteur.fromJson(acteurJson))
     );
   }
@@ -92,9 +77,7 @@ export class ActeurService {
   update(acteur: Acteur): Observable<Acteur> {
     const route = this.BASE_URL + acteur.id_acteur + '/' + acteur.slug;
    
-    return this.http.put<IActeur>(route, acteur.toJson(),{
-      headers: { Authorization: `Bearer ${this.token}` }
-    }).pipe(
+    return this.http.put<IActeur>(route, acteur.toJson()).pipe(
       map(acteurJson => Acteur.fromJson(acteurJson))
     );
   }
@@ -115,8 +98,7 @@ export class ActeurService {
 
   deleteActor(actor: Acteur): Observable<void> {
     return this.http.delete<void>(
-      this.BASE_URL + actor.id_acteur + '/' + actor.slug,
-      { headers: { Authorization: `Bearer ${this.token}` } }
+      this.BASE_URL + actor.id_acteur + '/' + actor.slug
     );
   }
 

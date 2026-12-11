@@ -1,4 +1,4 @@
-import { Component, Input, computed, effect, inject, signal } from '@angular/core';
+import { Component, Input, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ChartConfiguration, ChartData, ChartOptions, RadialLinearScaleOptions } from 'chart.js';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { DiagnosticService } from '@app/services/diagnostic.service';
@@ -8,9 +8,9 @@ import { GraphMotsCles } from '@app/models/graph-mots-cles';
 import { GraphMoy } from '@app/models/graph-moy.model';
 import { GraphRadar } from '@app/models/graph-radar.model';
 import { GraphRepartition } from '@app/models/graph-repartition.model';
-import { NgChartsModule } from 'ng2-charts';
+import { BaseChartDirective } from 'ng2-charts';
 import { Labels } from '@app/utils/labels';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
 import { PALETTE_GRAPHIQUES, couleurReponse } from '@app/utils/couleurs-graphiques';
@@ -29,7 +29,8 @@ export interface RadarChart {
   selector: 'app-graphiques',
   templateUrl: './graphiques.component.html',
   styleUrls: ['./graphiques.component.css'],
-  imports: [CommonModule, MatTabsModule, NgChartsModule, MatButtonModule]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [MatTabsModule, BaseChartDirective, MatButtonModule]
 })
 export class GraphiquesComponent {
   @Input('diagnostic') 

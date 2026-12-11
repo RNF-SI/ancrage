@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, computed, effect, ElementRef, inject, OnDestroy, signal, ViewChild } from '@angular/core';
+
+import { ChangeDetectorRef, Component, computed, effect, ElementRef, inject, OnDestroy, signal, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -16,7 +16,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { filterSites } from '@app/utils/filter-sites';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { Labels } from '@app/utils/labels';
 import { MatDialog } from '@angular/material/dialog';
 import { AlerteDiagnosticComponent } from '../alertes/alerte-diagnostic/alerte-diagnostic.component';
@@ -25,8 +25,8 @@ import localeFr from '@angular/common/locales/fr';
 import moment from 'moment';
 import { Moment } from 'moment';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
-import { ToastrService } from 'ngx-toastr';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
+import { NotificationService } from '@app/core/services/notification.service';
 import { StateService } from '@app/services/state.service';
 
 registerLocaleData(localeFr);
@@ -36,7 +36,8 @@ registerLocaleData(localeFr);
     selector: 'app-diagnostic',
     templateUrl: './diagnostic.component.html',
     styleUrls: ['./diagnostic.component.css'],
-    imports: [CommonModule, MatSelectModule, MatFormFieldModule, FormsModule, MatInputModule, ReactiveFormsModule, MatButtonModule, MatIconModule, MatTooltipModule, LoadingSpinnerComponent],
+    imports: [MatSelectModule, MatFormFieldModule, FormsModule, MatInputModule, ReactiveFormsModule, MatButtonModule, MatIconModule, MatTooltipModule, LoadingSpinnerComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone:true
 })
 export class DiagnosticComponent implements OnDestroy{
@@ -102,14 +103,14 @@ export class DiagnosticComponent implements OnDestroy{
   initialize=true;
   routeParams = toSignal(inject(ActivatedRoute).params, { initialValue: {} });
   isLoading=true;
-  private toaster = inject(ToastrService);
+  private toaster = inject(NotificationService);
   private stateService = inject(StateService);
 
   constructor() {
     effect(() => {
       let diagnostic:Diagnostic = this.stateService.getCurrentDiagnostic()!
       this.previousPage = this.stateService.getCurrentPreviousPage()
-      this.user = this.authService.getCurrentUser();
+      this.user = this.authService.getCurrentUser()!;
       this.stateService.setPageCreationDiag(this.router.url);
       const { id_diagnostic, slug } = this.routeParams() as Params;
       const id = Number(id_diagnostic);

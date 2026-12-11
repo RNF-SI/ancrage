@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, Inject, inject } from '@angular/core';
+
+import { Component, Inject, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { Acteur } from '@app/models/acteur.model';
@@ -13,7 +13,8 @@ import { Labels } from '@app/utils/labels';
     selector: 'app-alerte-acteur',
     templateUrl: './alerte-acteur.component.html',
     styleUrls: ['./alerte-acteur.component.css'],
-    imports: [MatDialogModule, MatButtonModule, CommonModule]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatDialogModule, MatButtonModule]
 })
 export class AlerteActeurComponent {
   constructor(

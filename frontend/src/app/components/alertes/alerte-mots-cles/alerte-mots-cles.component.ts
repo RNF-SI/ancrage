@@ -1,4 +1,4 @@
-import { Component, inject, Inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, inject, Inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -10,7 +10,7 @@ import { MotCle } from '@app/models/mot-cle.model';
 import { Nomenclature } from '@app/models/nomenclature.model';
 import { MotCleService } from '@app/services/mot-cle.service';
 import { Labels } from '@app/utils/labels';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { Subscription } from 'rxjs';
 
 export interface AlerteMotsClesData {
@@ -25,6 +25,7 @@ export interface AlerteMotsClesData {
     selector: 'app-alerte-mots-cles',
     templateUrl: './alerte-mots-cles.component.html',
     styleUrls: ['./alerte-mots-cles.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
       MatDialogModule,
       MatButtonModule,
@@ -45,7 +46,7 @@ export class AlerteMotsClesComponent implements OnInit, OnDestroy {
   readonly showRenameField = signal(false);
   private kwSub?: Subscription;
   private kwService = inject(MotCleService);
-  private toastr = inject(ToastrService);
+  private toastr = inject(NotificationService);
   private mot_cle_origine = new MotCle();
   private hasChanges = false;
 

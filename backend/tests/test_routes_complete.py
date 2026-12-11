@@ -272,33 +272,6 @@ class TestNomenclatures:
         data = response.get_json()
         assert isinstance(data, list)
 
-class TestMail:
-    def test_send_mail_success(self,client):
-        payload = {
-            "token": "fake-token",
-            "expediteur": "user@test.com",
-            "nom": "Jean Dupont",
-            "objet": "Test objet",
-            "message": "Ceci est un message test"
-        }
-
-        # Mock `requests.post` pour reCAPTCHA
-        mock_response = MagicMock()
-        mock_response.json.return_value = {"success": True, "score": 0.9}
-
-        with patch("routes.mail.requests.post", return_value=mock_response) as mock_post:
-            with patch("configs.mail_config.mail.send") as mock_send:
-                response = client.post("/mail/send", json=payload)
-
-        assert response.status_code == 200
-        assert response.get_json()["message"] == "Email envoyé avec succès"
-
-        # Vérifie que reCAPTCHA a été appelé
-        mock_post.assert_called_once()
-
-        # Vérifie que le mail a été envoyé
-        mock_send.assert_called_once()
-
 class TestQuestions:
     def test_question_libelle(self,client):
         response = client.get('/question/Atouts%20-%20Faiblesses%20-%20Opportunités%20-%20Menaces')

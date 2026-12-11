@@ -1,5 +1,5 @@
-import { CommonModule } from "@angular/common";
-import { Component, computed, effect, inject, input, signal, OnDestroy } from "@angular/core";
+
+import { Component, computed, effect, inject, input, signal, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { Site } from "@app/models/site.model";
 import { Router } from "@angular/router";
@@ -13,14 +13,13 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { MatIconModule } from "@angular/material/icon";
 import { FormsModule } from "@angular/forms";
 import { Labels } from "@app/utils/labels";
-import { AuthService } from "@app/home-rnf/services/auth-service.service";
+import { AuthService } from "@app/core/auth/auth-service.service";
 import { StateService } from "@app/services/state.service";
 
 @Component({
   selector: "app-sites-diagnostics-view",
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MapComponent,
     MatFormFieldModule,
@@ -28,9 +27,10 @@ import { StateService } from "@app/services/state.service";
     MatInputModule,
     MatSlideToggleModule,
     MatIconModule,
-    FormsModule,
-  ],
+    FormsModule
+],
   templateUrl: "./sites-diagnostics-view.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./sites-diagnostics-view.component.css"],
 })
 export class SitesDiagnosticsViewComponent implements OnDestroy {
@@ -177,9 +177,9 @@ export class SitesDiagnosticsViewComponent implements OnDestroy {
     this.sitesEffectCleanup = () => sitesEffectRef.destroy();
 
     const userEffectRef = effect(() => {
-      const user = this.authService.getCurrentUser();
+      const user = this.authService.getCurrentUser()!;
       this.user_id.set(user.id_role);
-      this.id_organisme.set(user.id_organisme);
+      this.id_organisme.set(user.id_organisme ?? 0);
       this.stateService.clearAll();
       this.stateService.setPreviousPage(this.router.url);
     });

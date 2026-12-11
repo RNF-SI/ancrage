@@ -3,15 +3,28 @@
   "exclude": ["node_modules/@types/babel__*"],
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "paths": {
-      "@geonature_common/*" : ["src/app/GN2CommonModule/*"],
-      "@login/*" : ["src/app/login/*"],
-      "@app/*" : ["src/app/*"],
-      "@assets/*" : ["src/assets/*"],
-      "@helpers/*" : ["src/app/_helpers/*"],
-      "@services/*" : ["src/app/services/*"]
-
+      "src/*": [
+        "./src/*"
+      ],
+      "@geonature_common/*": [
+        "./src/app/GN2CommonModule/*"
+      ],
+      "@login/*": [
+        "./src/app/login/*"
+      ],
+      "@app/*": [
+        "./src/app/*"
+      ],
+      "@assets/*": [
+        "./src/assets/*"
+      ],
+      "@helpers/*": [
+        "./src/app/_helpers/*"
+      ],
+      "@services/*": [
+        "./src/app/services/*"
+      ]
     },
     "types": [
       "node"
@@ -27,15 +40,11 @@
     "sourceMap": true,
     "declaration": false,
     "experimentalDecorators": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
     "module": "ES2022",
-    "useDefineForClassFields": false,
-    "lib": [
-      "ES2022",
-      "dom"
-    ]
+    "useDefineForClassFields": false
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, OnDestroy, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormsModule, FormControl } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,18 +18,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Reponse } from '@app/models/reponse.model';
 import { Acteur } from '@app/models/acteur.model';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AlerteGroupeMotsClesComponent } from '@app/components/alertes/alerte-groupe-mots-cles/alerte-groupe-mots-cles.component';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { AlerteMotsClesComponent } from '@app/components/alertes/alerte-mots-cles/alerte-mots-cles.component';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { GraphMotsCles } from '@app/models/graph-mots-cles';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { ReponseService } from '@app/services/reponse.service';
 import { Question } from '@app/models/question.model';
 import { QuestionService } from '@app/services/question.service';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 import { Labels } from '@app/utils/labels';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
@@ -38,6 +38,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
     selector: 'app-mots-cles-zone',
     templateUrl: './mots-cles-zone.component.html',
     styleUrls: ['./mots-cles-zone.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatChipsModule,
         MatAutocompleteModule,
@@ -73,7 +74,7 @@ export class MotsClesZoneComponent implements OnDestroy{
   private nomenclatureService = inject(NomenclatureService);
   private motCleService = inject(MotCleService);
   showUnclassifiedError = false;
-  private toastr = inject(ToastrService);
+  private toastr = inject(NotificationService);
   dialog = inject(MatDialog);
   private tempIdCounter = -1;
   modeAnalyse = input<boolean>(false);
@@ -149,7 +150,7 @@ export class MotsClesZoneComponent implements OnDestroy{
     effect(() => {
       if (this.modeAnalyse()) return;
 
-      const user = this.authService.getCurrentUser();
+      const user = this.authService.getCurrentUser()!;
       this.id_role.set(user.id_role);
 
       const diagId = this.diagnostic().id_diagnostic;
@@ -198,7 +199,7 @@ export class MotsClesZoneComponent implements OnDestroy{
   }
 
   getDataAnalysis(){
-    let user = this.authService.getCurrentUser();
+    let user = this.authService.getCurrentUser()!;
     this.id_role.set(user.id_role);
     const sections$ = this.nomenclatureService.getAllByType('AFOM'); 
     const results$ = this.diagnosticService.getOccurencesKeyWords(this.diagnostic().id_diagnostic);

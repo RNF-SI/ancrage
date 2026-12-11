@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, Input, OnDestroy, signal } from '@angular/core';
+
+import { Component, computed, effect, inject, Input, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -16,24 +16,24 @@ import { filterCommunes } from '@app/utils/filter-communes';
 import { Subscription } from 'rxjs';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { Acteur } from '@app/models/acteur.model';
-import { ToastrService } from 'ngx-toastr';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { NotificationService } from '@app/core/services/notification.service';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'app-import',
   imports: [
-    CommonModule, 
-    MatFormFieldModule, 
-    ReactiveFormsModule, 
-    MatSelectModule, 
-    FormsModule, 
-    MatInputModule, 
-    MatAutocompleteModule, 
-    MatButtonModule, 
+    MatFormFieldModule,
+    ReactiveFormsModule,
+    MatSelectModule,
+    FormsModule,
+    MatInputModule,
+    MatAutocompleteModule,
+    MatButtonModule,
     MatProgressSpinnerModule,
     LoadingSpinnerComponent
-  ],
+],
   templateUrl: './import.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './import.component.css'
 })
 export class ImportComponent implements OnDestroy{
@@ -60,7 +60,7 @@ export class ImportComponent implements OnDestroy{
   @Input() diagnostic = new Diagnostic();
   dragOver = false;
   file: File | null = null;
-  private toastService = inject(ToastrService);
+  private toastService = inject(NotificationService);
   isLoading = signal<boolean>(false);
 
   constructor() {

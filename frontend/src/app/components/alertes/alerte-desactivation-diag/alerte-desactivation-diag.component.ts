@@ -1,17 +1,18 @@
-import { Component, Inject, inject } from '@angular/core';
+import { Component, Inject, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { Router } from '@angular/router';
 import { Labels } from '@app/utils/labels';
-import { CommonModule } from '@angular/common';
+
 import { MatButtonModule } from '@angular/material/button';
 
 //Alerte de confirmation de suppression d'un diag
 @Component({
   selector: 'app-alerte-desactivation-diag',
-  imports: [MatDialogModule,CommonModule,MatButtonModule],
+  imports: [MatDialogModule, MatButtonModule],
   templateUrl: './alerte-desactivation-diag.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alerte-desactivation-diag.component.css'
 })
 export class AlerteDesactivationDiagComponent {

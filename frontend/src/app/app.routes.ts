@@ -5,12 +5,12 @@ import { LogoutComponent } from './components/logout/logout.component';
 import { IntroConnectComponent } from './components/intro-connect/intro-connect.component';
 import { MentionsComponent } from './components/mentions/mentions.component';
 import { ContactComponent } from './components/contact/contact.component';
-import { NavHomeComponent } from './home-rnf/components/nav-home/nav-home.component';
-import { LoginComponent } from './home-rnf/components/login/login.component';
-import { ForgotPasswordComponent } from './home-rnf/components/forgot-password/forgot-password.component';
-import { authGuard } from './home-rnf/services/auth-guard.service';
-import { LogoutLinkService } from './home-rnf/services/logout-link.service';
-import { LazyDialogLoader } from './home-rnf/services/lazy-dialog-loader.service';
+import { NavHomeComponent } from './core/components/nav-home/nav-home.component';
+import { LoginComponent } from './core/components/login/login.component';
+import { authGuard } from './core/auth/auth-guard.service';
+import { logoutLink } from './core/auth/logout-link.service';
+import { loginRedirect } from './core/auth/login-redirect.service';
+import { AuthCallbackComponent } from './core/components/auth-callback/auth-callback.component';
 import { DiagosticsListeComponent } from './components/diagnostics-liste/diagnostics-liste.component';
 import { MesDiagnosticsComponent } from './components/mes-diagnostics/mes-diagnostics.component';
 import { SiteComponent } from './components/site/site.component';
@@ -25,9 +25,9 @@ export const routes: Routes = [{
   path: '',
   component: NavHomeComponent,
   children: [
-    { path: 'logout', component: LogoutComponent, canActivate: [LogoutLinkService] },
-    { path: 'login', component: LoginComponent, canActivate: [LazyDialogLoader] },
-    { path: 'mot-de-passe-oublie', component: ForgotPasswordComponent },
+    { path: 'logout', component: LogoutComponent, canActivate: [logoutLink] },
+    { path: 'login', component: LoginComponent, canActivate: [loginRedirect] },
+    { path: 'auth/callback', component: AuthCallbackComponent },
     { path: 'methodologie', component: AncrageComponent, canActivate: [authGuard] },
     { path: 'intro-connect', component: IntroConnectComponent, canActivate: [authGuard] },
     { path: 'contact', component: ContactComponent },

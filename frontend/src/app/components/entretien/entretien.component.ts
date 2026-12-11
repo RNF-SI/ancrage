@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
+
+import { Component, effect, inject, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Params } from '@angular/router';
 import { Nomenclature } from '@app/models/nomenclature.model';
 import { NomenclatureService } from '@app/services/nomenclature.service';
@@ -20,9 +20,9 @@ import { MatTabChangeEvent, MatTabsModule } from '@angular/material/tabs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Acteur } from '@app/models/acteur.model';
 import { Question } from '@app/models/question.model';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { StateService } from '@app/services/state.service';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 
 
 //Page de la saisie de l'entretien
@@ -31,18 +31,18 @@ import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinne
     templateUrl: './entretien.component.html',
     styleUrls: ['./entretien.component.css'],
     standalone:true,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-      CommonModule, 
-      MatRadioModule, 
-      ReactiveFormsModule, 
-      MatRadioModule, 
-      MatButtonModule, 
-      MenuLateralComponent, 
-      FontAwesomeModule, 
-      MotsClesZoneComponent, 
-      MatTabsModule,
-      LoadingSpinnerComponent
-    ]
+    MatRadioModule,
+    ReactiveFormsModule,
+    MatRadioModule,
+    MatButtonModule,
+    MenuLateralComponent,
+    FontAwesomeModule,
+    MotsClesZoneComponent,
+    MatTabsModule,
+    LoadingSpinnerComponent
+]
 })
 export class EntretienComponent implements OnDestroy{
  
@@ -73,7 +73,7 @@ export class EntretienComponent implements OnDestroy{
   routeParams = toSignal(inject(ActivatedRoute).params, { initialValue: {} });
   actor:Acteur = new Acteur();
   isCCG = false;
-  private toaster = inject(ToastrService);
+  private toaster = inject(NotificationService);
   private stateService = inject(StateService);
 
   constructor(){

@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Nomenclature } from '@app/models/nomenclature.model';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatListModule } from '@angular/material/list';
@@ -9,7 +9,8 @@ import { MatListModule } from '@angular/material/list';
     selector: 'app-menu-lateral',
     templateUrl: './menu-lateral.component.html',
     styleUrls: ['./menu-lateral.component.css'],
-    imports: [CommonModule, MatExpansionModule, MatListModule]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatExpansionModule, MatListModule]
 })
 
 export class MenuLateralComponent{

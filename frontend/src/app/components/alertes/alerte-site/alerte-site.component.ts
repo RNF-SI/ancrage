@@ -1,8 +1,8 @@
-import { Component, inject, Inject } from '@angular/core';
+import { Component, inject, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { Site } from '@app/models/site.model';
-import { CommonModule } from '@angular/common';
+
 import { SiteService } from '@app/services/sites.service';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { Labels } from '@app/utils/labels';
@@ -12,7 +12,8 @@ import { Labels } from '@app/utils/labels';
     selector: 'app-alerte-site',
     templateUrl: './alerte-site.component.html',
     styleUrls: ['./alerte-site.component.css'],
-    imports: [MatDialogModule, MatButtonModule, CommonModule]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatDialogModule, MatButtonModule]
 })
 export class AlerteSiteComponent {
   

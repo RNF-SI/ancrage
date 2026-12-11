@@ -10,13 +10,14 @@ from schemas.metier import (
 )
 from routes import bp, datetime, slugify, uuid, timezone
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
+from flask import g
 from geoalchemy2.elements import WKTElement
 from geoalchemy2.shape import from_shape
 from shapely.geometry import shape
 
 @bp.route('/site/<int:id_site>/<string:slug>', methods=['GET','PUT','DELETE'])
-@check_auth(1)
+@auth_requise
 def siteMethods(id_site, slug):
     logger.info(f"🔍 Requête {request.method} pour le site {id_site} avec slug '{slug}'")
     site = Site.query.filter_by(id_site=id_site).first()
@@ -39,7 +40,7 @@ def siteMethods(id_site, slug):
             logger.info(f"✏ Mise à jour du site {id_site} avec données : {data}")
             site = changeValuesSite(site, data)
             site.modified_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-            site.modified_by = data['modified_by']
+            site.modified_by = g.utilisateur.id_role
 
             db.session.commit()
             logger.info(f"💾 Modifications enregistrées pour le site {id_site}")
@@ -58,7 +59,7 @@ def siteMethods(id_site, slug):
             return jsonify({'error': 'Slug invalide'}), 400
 
 @bp.route('/site/', methods=['POST'])
-@check_auth(1)
+@auth_requise
 def postSite():
     
     if request.method == 'POST': 
@@ -74,7 +75,7 @@ def postSite():
         myuuid = uuid.uuid4()
         site.slug = slugify(site.nom) + '-' + str(myuuid)
         site.created_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-        site.created_by = data['created_by']
+        site.created_by = g.utilisateur.id_role
 
         db.session.add(site)
         db.session.commit()
@@ -82,7 +83,7 @@ def postSite():
         return getSite(site)
 
 @bp.route('/sites', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllSites():
     if request.method == 'GET': 
         logger.info("📋 Récupération de tous les sites")
@@ -100,7 +101,7 @@ def getAllSites():
         return jsonify(usersObj)
 
 @bp.route('/sites/<created_by>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllSitesByUSer(created_by):
     if request.method == 'GET': 
         logger.info(f"📋 Récupération des sites créés par : {created_by}")

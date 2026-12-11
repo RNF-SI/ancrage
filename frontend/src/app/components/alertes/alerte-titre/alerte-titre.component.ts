@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -10,14 +10,14 @@ import { Labels } from '@app/utils/labels';
 @Component({
   selector: 'app-alerte-titre',
   imports: [
-    MatDialogModule, 
-    MatButtonModule, 
-    MatFormFieldModule, 
-    MatInputModule, 
-    FormsModule,
-    CommonModule
-  ],
+    MatDialogModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    FormsModule
+],
   templateUrl: './alerte-titre.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alerte-titre.component.css'
 })
 export class AlerteTitreComponent {

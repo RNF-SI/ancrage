@@ -28,24 +28,19 @@ export class DiagnosticService {
     private GET_ALL_URL = environment.flask_server+ 'diagnostics';
     private BASE_URL = environment.flask_server+ 'diagnostic';
     private http = inject(HttpClient);
-    private token = localStorage.getItem('tk_id_token');
 
     /** Cache en mémoire : clé = "id/slug", valeur = { diagnostic, time }. */
     private cache = new Map<string, { diagnostic: Diagnostic; time: number }>();
   
     hasOtherOnSites(payload: { id_sites: number[]; exclude_diagnostic_id?: number }): Observable<boolean> {
-      return this.http.post<{ has_other: boolean }>(this.GET_ALL_URL + '-site/has-other', payload, {
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.post<{ has_other: boolean }>(this.GET_ALL_URL + '-site/has-other', payload).pipe(
         map(response => response.has_other)
       );
     }
 
     //Récupère les diags en fonction des sites
     getAllBySites(array:any): Observable<Diagnostic[]> {
-      return this.http.post<IDiagnostic[]>(this.GET_ALL_URL+"-site",array,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.post<IDiagnostic[]>(this.GET_ALL_URL+"-site",array).pipe(
         shareReplay(1),
         map(diagnosticJsonArray => {
           return diagnosticJsonArray.map<Diagnostic>(
@@ -57,9 +52,7 @@ export class DiagnosticService {
 
     //Récupère les données des histogrammes
     getAverageByQuestion(id_diagnostic:number): Observable<GraphMoy[]>{
-      return this.http.get<IGraphMoy[]>(this.GET_ALL_URL+"/charts/average/"+id_diagnostic,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.get<IGraphMoy[]>(this.GET_ALL_URL+"/charts/average/"+id_diagnostic).pipe(
         shareReplay(1),
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphMoy>(
@@ -70,9 +63,7 @@ export class DiagnosticService {
     }
 
     getAverageByQuestionParams(params:Parameters): Observable<GraphMoy[]>{
-      return this.http.put<IGraphMoy[]>(this.BASE_URL+"/params/charts/average",params.toJson(),{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.put<IGraphMoy[]>(this.BASE_URL+"/params/charts/average",params.toJson()).pipe(
         shareReplay(1),
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphMoy>(
@@ -84,9 +75,7 @@ export class DiagnosticService {
 
     //Récupère les données des camemberts
     getRepartition(id_diagnostic:number): Observable<GraphRepartition[]>{
-      return this.http.get<IGraphRepartition[]>(this.GET_ALL_URL+"/charts/repartition/"+id_diagnostic,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.get<IGraphRepartition[]>(this.GET_ALL_URL+"/charts/repartition/"+id_diagnostic).pipe(
         shareReplay(1),
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphRepartition>(
@@ -97,9 +86,7 @@ export class DiagnosticService {
     }
 
     getRepartitionParams(params:Parameters): Observable<GraphRepartition[]>{
-      return this.http.put<IGraphRepartition[]>(this.BASE_URL+"/params/charts/repartition",params.toJson(),{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.put<IGraphRepartition[]>(this.BASE_URL+"/params/charts/repartition",params.toJson()).pipe(
         shareReplay(1),
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphRepartition>(
@@ -111,9 +98,7 @@ export class DiagnosticService {
 
     //Récupère les données des radars
     getRadars(id_diagnostic:number): Observable<GraphRadar[]>{
-      return this.http.get<IGraphRadar[]>(this.GET_ALL_URL+"/charts/radars/"+id_diagnostic,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.get<IGraphRadar[]>(this.GET_ALL_URL+"/charts/radars/"+id_diagnostic).pipe(
         shareReplay(1),
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphRadar>(
@@ -124,9 +109,7 @@ export class DiagnosticService {
     }
 
     getRadarsParams(params:Parameters): Observable<GraphRadar[]>{
-      return this.http.put<IGraphRadar[]>(this.BASE_URL+"/params/charts/radars",params.toJson(),{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.put<IGraphRadar[]>(this.BASE_URL+"/params/charts/radars",params.toJson()).pipe(
         shareReplay(1),
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphRadar>(
@@ -139,15 +122,11 @@ export class DiagnosticService {
     //Récupère les différentes structures des acteurs
     getStructures(id: number): Observable<any> {
 
-      return this.http.get<any>(this.BASE_URL + '/structures/' + id,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      } ).pipe(shareReplay(1));
+      return this.http.get<any>(this.BASE_URL + '/structures/' + id ).pipe(shareReplay(1));
     }
 
     getOccurencesKeyWords(id_diagnostic: number): Observable<GraphMotsCles[]> {
-      return this.http.get<IGraphMotsCles[]>(this.BASE_URL + '/mots-cles/' + id_diagnostic, {
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.get<IGraphMotsCles[]>(this.BASE_URL + '/mots-cles/' + id_diagnostic).pipe(
         map(graphiquesJsonArray =>
           graphiquesJsonArray.map(graphJson => GraphMotsCles.fromJson(graphJson))
         )
@@ -170,9 +149,7 @@ export class DiagnosticService {
       if (entry && Date.now() - entry.time < CACHE_TTL_MS) {
         return of(entry.diagnostic).pipe(shareReplay(1));
       }
-      return this.http.get<IDiagnostic>(this.BASE_URL + '/' + id + '/' + slug, {
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.get<IDiagnostic>(this.BASE_URL + '/' + id + '/' + slug).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson)),
         tap(diagnostic => this.cache.set(key, { diagnostic, time: Date.now() })),
         shareReplay(1)
@@ -181,18 +158,14 @@ export class DiagnosticService {
   
     //Ajout
     add(diagnostic: Diagnostic): Observable<Diagnostic> {
-      return this.http.post<IDiagnostic>(this.BASE_URL, diagnostic.toJson(),{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.post<IDiagnostic>(this.BASE_URL, diagnostic.toJson()).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson))
       );
     }
   
     //Mise à jour
     update(diagnostic: Diagnostic): Observable<Diagnostic> {
-      return this.http.put<IDiagnostic>(this.BASE_URL + '/' + diagnostic.id_diagnostic + '/' + diagnostic.slug, diagnostic.toJson(),{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.put<IDiagnostic>(this.BASE_URL + '/' + diagnostic.id_diagnostic + '/' + diagnostic.slug, diagnostic.toJson()).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson)),
         tap(updated => {
           this.cache.set(`${updated.id_diagnostic}/${updated.slug}`, {
@@ -216,8 +189,7 @@ export class DiagnosticService {
       };
       return this.http.put<IDiagnostic>(
         `${this.BASE_URL}/${diagnostic.id_diagnostic}/${diagnostic.slug}`,
-        payload,
-        { headers: { Authorization: `Bearer ${this.token}` } }
+        payload
       ).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson)),
         tap(updated => {
@@ -231,9 +203,7 @@ export class DiagnosticService {
     
     //Envoie les fichiers au serveur
     sendFiles(formData:FormData){
-      return this.http.post<IDiagnostic>(this.BASE_URL + '/upload' ,formData,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.post<IDiagnostic>(this.BASE_URL + '/upload' ,formData).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson))
       );
     }
@@ -247,9 +217,7 @@ export class DiagnosticService {
 
     updateAfom(listeAfoms:GraphMotsCles[]): Observable<GraphMotsCles[]> {
       
-      return this.http.post<IGraphMotsCles[]>(this.BASE_URL + '/afom/update', listeAfoms,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.post<IGraphMotsCles[]>(this.BASE_URL + '/afom/update', listeAfoms).pipe(
         map(graphiquesJsonArray => {
           return graphiquesJsonArray.map<GraphMotsCles>(
             graphJson => GraphMotsCles.fromJson(graphJson)
@@ -259,17 +227,13 @@ export class DiagnosticService {
     }
 
     disableDiag(diagnostic:Diagnostic): Observable<Diagnostic> {
-      return this.http.put<IDiagnostic>(this.BASE_URL + '/disable/' + diagnostic.id_diagnostic + '/' + diagnostic.slug, diagnostic.toJson(),{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.put<IDiagnostic>(this.BASE_URL + '/disable/' + diagnostic.id_diagnostic + '/' + diagnostic.slug, diagnostic.toJson()).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson))
       );
     }
 
     deleteDocument(document:Document):Observable<Diagnostic> {
-      return this.http.delete<IDiagnostic>(this.BASE_URL+'/document/delete/'+document.id_document,{
-        headers: { Authorization: `Bearer ${this.token}` }
-      }).pipe(
+      return this.http.delete<IDiagnostic>(this.BASE_URL+'/document/delete/'+document.id_document).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson))
       )
     }
@@ -277,26 +241,19 @@ export class DiagnosticService {
     renameDocument(document: Document, baseName: string): Observable<Diagnostic> {
       return this.http.put<IDiagnostic>(
         `${this.BASE_URL}/document/${document.id_document}`,
-        { nom: baseName },
-        { headers: { Authorization: `Bearer ${this.token}` } }
+        { nom: baseName }
       ).pipe(
         map(diagnosticJson => Diagnostic.fromJson(diagnosticJson))
       );
     }
 
     importData(file: File,acteur:Acteur): Observable<Acteur> {
-      const token = localStorage.getItem('tk_id_token');
       const formData = new FormData();
   
       formData.append('file', file);
       formData.append('acteur', JSON.stringify(acteur)); 
 
-      return this.http.post<IActeur>(this.BASE_URL+"/import-data", formData, {
-        headers: {
-          Authorization: `Bearer ${token}`
-
-        }
-      }).pipe(
+      return this.http.post<IActeur>(this.BASE_URL+"/import-data", formData).pipe(
         map(acteurJson => Acteur.fromJson(acteurJson))
       );
     }

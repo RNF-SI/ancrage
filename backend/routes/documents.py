@@ -3,10 +3,10 @@ from schemas.metier import *
 from routes.diagnostics import getDiagnostic
 from routes import bp,request,json,current_app,secure_filename,send_from_directory,NotFound
 from configs.logger_config import logger,os
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 @bp.route('/diagnostic/upload', methods=['POST'])
-@check_auth(1)
+@auth_requise
 def create_documents():
     documents = json.loads(request.form['documents'])
     files = request.files.getlist("files")
@@ -74,7 +74,7 @@ def _build_renamed_filename(old_nom, new_base_name):
 
 
 @bp.route('/diagnostic/document/<int:id_document>', methods=['PUT'])
-@check_auth(1)
+@auth_requise
 def update_document(id_document):
     data = request.get_json() or {}
     document = db.session.query(Document).get(id_document)
@@ -111,7 +111,7 @@ def update_document(id_document):
 
 
 @bp.route('/diagnostic/document/delete/<int:id_document>', methods=['DELETE'])
-@check_auth(1)
+@auth_requise
 def delete_document(id_document):
     # Récupération de l'entrée en base
     document = db.session.query(Document).get(id_document)

@@ -1,5 +1,68 @@
 # Journal des versions
 
+## v1.0.0 — 11 décembre 2026
+
+Première version majeure. Elle change la façon de se connecter et la plateforme technique. Pour les
+utilisateurs, la différence visible est la page de connexion, désormais celle
+du SI de RNF (Keycloak). Le reste de l'application fonctionne comme avant, sur
+des fondations remises à jour.
+
+### Connexion par le compte du SI de RNF
+
+- **Keycloak remplace UsersHub** — « Connexion » mène à la page de connexion
+  commune aux applications de RNF ; la fenêtre de connexion propre à Ancrage
+  disparaît. L'accès est accordé dans Keycloak (rôle `access` du client, via le
+  groupe `/applications/ancrage`) : un compte sans ce rôle est refusé par
+  Keycloak avec un message qui ne confirme pas que les identifiants étaient
+  bons.
+- **Mot de passe oublié** — renvoie vers la plateforme d'inscription.
+- **Chacun retrouve ses diagnostics** — un compte hérité d'UsersHub est
+  reconnu par son identifiant historique, même quand son identifiant Keycloak
+  est différent : ses diagnostics, sites et acteurs restent les siens. Un
+  compte créé directement dans Keycloak reçoit un identifiant propre à Ancrage.
+- **L'auteur est fixé par le serveur** — un diagnostic, un site ou un acteur
+  est attribué à la personne connectée, et non plus à ce que le navigateur
+  déclare. Un nouveau diagnostic reçoit l'organisme de son créateur, jusqu'ici
+  jamais renseigné.
+
+### Formulaire de contact
+
+- **Ticket Zammad** — un message envoyé depuis la page Contact ouvre
+  directement un ticket dans le groupe Support Ancrage, au lieu d'un courriel.
+  La notification de succès donne le numéro du ticket, et une erreur s'affiche
+  enfin quand l'envoi échoue. « Besoin d'aide ? », en pied de page, mène à
+  cette page.
+
+### Corrections
+
+- **« Mes diagnostics » sans résultat** — la carte gardait les marqueurs
+  précédents quand le filtre ne retenait aucun site, et semblait donc ne rien
+  filtrer.
+- **Mentions légales** — l'hébergeur est OVH, et non plus WEVOX.
+
+### Technique
+
+- **Angular 22** (depuis 19) — 92 vulnérabilités signalées par `npm audit`
+  ramenées à 22, plus aucune critique. Les notifications passent par Angular
+  Material (ngx-toastr n'existe pas pour Angular 22). Node 22.22 minimum.
+- **Socle `home-rnf` internalisé** dans `frontend/src/app/core` : plus de
+  sous-module git.
+- **Utilisateurs en base locale** — `utilisateurs.t_roles` et `bib_organismes`
+  ne sont plus des tables étrangères vers geonature_global mais des tables
+  d'Ancrage, alimentées à la connexion, avec des clés étrangères depuis les
+  diagnostics, sites et acteurs.
+- **Migrations versionnées** — le schéma évolue uniquement par les migrations
+  Flask-Migrate du dépôt ; les scripts de modification lancés à la main sont
+  supprimés.
+
+### À faire au déploiement
+
+Procédure détaillée dans la PR #111. En résumé : déclarer l'URL de production
+dans le client Keycloak `ancrage-spa`, ajouter les clés `KEYCLOAK_*` et
+`ZAMMAD_*` à `config.py`, sauvegarder la base, puis une seule fois
+`flask db stamp --purge 0001` et `flask db upgrade`. Les sessions ouvertes avant
+la mise à jour ne sont plus valides : chacun se reconnecte.
+
 ## v0.2.0 — 5 août 2026
 
 Corrige trois défauts d'affichage des graphiques. Tous trois faisaient

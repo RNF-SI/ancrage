@@ -8,11 +8,11 @@ from configs.logger_config import logger
 from routes.functions import checkCCG, required_questions_query, normaliser_nom_mot_cle
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload, joinedload
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 
 @bp.route('/reponse', methods=['POST'])
-@check_auth(1)
+@auth_requise
 def enregistrer_reponse_id():
     data = request.get_json()
     logger.info("Réception des données de réponses depuis objets")
@@ -20,7 +20,7 @@ def enregistrer_reponse_id():
     return enregistrer_reponse(data)
 
 @bp.route('/reponse/objet', methods=['POST'])
-@check_auth(1)    
+@auth_requise
 def enregistrer_reponse_depuis_objet():
     data = request.get_json()
     logger.info("Réception des données de réponses depuis objets")
@@ -31,7 +31,7 @@ def enregistrer_reponse_depuis_objet():
 
     return getKeywordsByActor(acteur_id)
 
-@check_auth(1)
+@auth_requise
 def enregistrer_reponse(reponses_objets):
     if not reponses_objets:
         logger.warning("Aucune réponse fournie")

@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, OnDestroy, signal, untracked } from '@angular/core';
+
+import { Component, effect, inject, OnDestroy, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -24,15 +24,15 @@ import { Labels } from '@app/utils/labels';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { EMPTY, forkJoin, Subscription, switchMap } from 'rxjs';
 import { AlerteShowActorDetailsComponent } from '../../alertes/alerte-show-actor-details/alerte-show-actor-details.component';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
-import { ToastrService } from 'ngx-toastr';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
+import { NotificationService } from '@app/core/services/notification.service';
 
 @Component({
   selector: 'app-import-acteurs',
   templateUrl: './import-acteurs.component.html',
   styleUrls: ['./import-acteurs.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -41,7 +41,7 @@ import { ToastrService } from 'ngx-toastr';
     MatTooltipModule,
     FontAwesomeModule,
     LoadingSpinnerComponent
-  ]
+]
 })
 export class ImportActeursComponent implements OnDestroy {
 
@@ -83,7 +83,7 @@ export class ImportActeursComponent implements OnDestroy {
   private readonly nomenclatureService = inject(NomenclatureService);
   private readonly actorService = inject(ActeurService);
   private readonly diagnosticService = inject(DiagnosticService);
-  private readonly toastr = inject(ToastrService);
+  private readonly toastr = inject(NotificationService);
 
   private siteSub?: Subscription;
   private lastLoadKey = '';

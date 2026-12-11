@@ -5,11 +5,11 @@ from schemas.metier import *
 from routes import bp,joinedload,aliased,and_
 from routes.functions import checkCCG
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 from sqlalchemy.orm import selectinload
 
 @bp.route('/nomenclature/<int:id_nomenclature>', methods=['GET','PUT','DELETE'])
-@check_auth(1)
+@auth_requise
 def nomenclatureMethods(id_nomenclature):
     nomenclature = Nomenclature.query.filter_by(id_nomenclature=id_nomenclature).first()
     if not nomenclature:
@@ -21,7 +21,7 @@ def nomenclatureMethods(id_nomenclature):
        return getNomenclature(nomenclature)
 
 @bp.route('/nomenclature/<string:valeur>', methods=['GET','PUT','DELETE'])
-@check_auth(1)    
+@auth_requise
 def nomenclatureNoResponse(valeur):
     nomenclature = Nomenclature.query.filter_by(libelle=valeur).first()
     
@@ -30,7 +30,7 @@ def nomenclatureNoResponse(valeur):
        return getNomenclature(nomenclature)
 
 @bp.route('/nomenclatures',methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllNomenclatures():
     if request.method == 'GET': 
         
@@ -41,7 +41,7 @@ def getAllNomenclatures():
 
 @bp.route('/nomenclatures/<mnemonique>', defaults={'id_acteur': None}, methods=['GET'])
 @bp.route('/nomenclatures/<mnemonique>/<int:id_acteur>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllNomenclaturesByType(mnemonique, id_acteur):
     logger.info("➡️  Route /nomenclatures appelée", extra={
         "mnemonique": mnemonique,

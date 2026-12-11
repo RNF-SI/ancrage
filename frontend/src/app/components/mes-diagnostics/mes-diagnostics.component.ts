@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+
+import { Component, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -8,7 +8,7 @@ import { Site } from '@app/models/site.model';
 import { SiteService } from '@app/services/sites.service';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { SitesDiagnosticsViewComponent } from '../parts/sites-diagnostics-view/sites-diagnostics-view.component';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 //Affiche les diagnostics de l'utilisateur
@@ -16,14 +16,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
     selector: 'app-mes-diagnostics',
     templateUrl: './mes-diagnostics.component.html',
     styleUrls: ['./mes-diagnostics.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        CommonModule,
-        MatButtonModule,
-        FontAwesomeModule,
-        MatCardModule,
-        MatTooltipModule,
-        SitesDiagnosticsViewComponent,
-    ]
+    MatButtonModule,
+    FontAwesomeModule,
+    MatCardModule,
+    MatTooltipModule,
+    SitesDiagnosticsViewComponent
+]
 })
 
   export class MesDiagnosticsComponent{
@@ -36,7 +36,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
     sites = signal<Site[]>([])
 	
     private siteService = inject(SiteService);
-    user_role_id = this.authService.getCurrentUser().id_role;
+    user_role_id = this.authService.getCurrentUser()!.id_role;
     sites$ = toSignal(
       
       this.siteService.getAllByUser(this.user_role_id), 

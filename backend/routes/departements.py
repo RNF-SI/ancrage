@@ -8,13 +8,13 @@ from models.models import *
 from schemas.metier import *
 from routes import bp
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 from shapely.geometry import shape
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 @bp.route('/departement/<id_departement>', methods=['GET', 'PUT', 'DELETE'])
-@check_auth(1)
+@auth_requise
 def departementMethods(id_departement):
     logger.info(f"📍 Requête {request.method} sur le département ID={id_departement}")
     departement = Departement.query.filter_by(id_departement=id_departement).first()
@@ -43,7 +43,7 @@ def departementMethods(id_departement):
         return {"success": "Suppression terminée"}
 
 @bp.route('/departement', methods=['POST'])
-@check_auth(1)
+@auth_requise
 def postDepartement():
     if request.method == 'POST':
         data = request.get_json()
@@ -93,7 +93,7 @@ def _site_geometry_from_request(data):
 
 
 @bp.route('/departements/intersects', methods=['POST'])
-@check_auth(1)
+@auth_requise
 def getDepartementsByIntersection():
     data = request.get_json() or {}
     site_geom = _site_geometry_from_request(data)
@@ -116,7 +116,7 @@ def getDepartementsByIntersection():
 
 
 @bp.route('/departements', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllDepartements():
     if request.method == 'GET':
         logger.info("📋 Récupération de tous les départements")
@@ -127,7 +127,7 @@ def getAllDepartements():
         return jsonify(departementsObj)
 
 @bp.route('/departements/<mnemonique>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllDepartementsByUSer(mnemonique):
     if request.method == 'GET':
         logger.info(f"📋 Récupération des départements par mnemonique = {mnemonique}")
