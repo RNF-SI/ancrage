@@ -1,5 +1,33 @@
 # Journal des versions
 
+## v1.0.1 — 11 décembre 2026
+
+Version de sécurité, sans changement fonctionnel. Les 100 vulnérabilités que
+Dependency-Track signalait sur les dépendances Python du backend (4 critiques,
+30 hautes) sont toutes corrigées par des montées de version ; la base OSV n'en
+connaît plus aucune pour ces 51 composants.
+
+### Dépendances du backend
+
+- **Authentification** — PyJWT 2.10.1 → 2.15.1, cryptography 45.0.4 → 51.0.1,
+  avec cffi 2.1.1 et pycparser 3.12 qu'exige cette dernière.
+- **Serveur web et HTTP** — Flask 3.1.3, Werkzeug 3.1.9, Jinja2 3.1.6,
+  requests 2.34.2, urllib3 2.8.0, idna 3.22, certifi 2026.11.20.
+- **Divers** — marshmallow 3.26.2 (la branche 4 change d'API, elle n'est pas
+  adoptée ici), Mako 1.4.3, zipp 3.23.0, setuptools 84.2.1, Pygments 2.21.0, et
+  pytest 9.2.0 pour les tests.
+
+### Reste à traiter
+
+- Frontend : `xlsx` 0.18.5 (2 vulnérabilités hautes), dont les correctifs ne
+  sont publiés que sur le CDN de SheetJS, et `moment` 2.30.1 (1 moyenne, sans
+  correctif, qui ne concerne que Node.js).
+
+### Au déploiement
+
+`pip install -r requirements.txt` dans le venv du backend, puis redémarrage.
+Aucune migration.
+
 ## v1.0.0 — 11 décembre 2026
 
 Première version majeure. Elle change la façon de se connecter et la plateforme technique. Pour les
