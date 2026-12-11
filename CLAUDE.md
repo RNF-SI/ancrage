@@ -24,7 +24,7 @@ These are gitignored/untracked and the app will not build or start without them:
 - **First DB setup**: import the SQL for communes/départements/régions, then if latitude/longitude are empty:
   `UPDATE t_communes SET latitude=ST_Y(ST_Centroid(geom)), longitude=ST_X(ST_Centroid(geom));`
 
-See `README.md` for full Debian 13 / Python 3.13 deployment (deadsnakes PPA on Ubuntu, system libs `libpq-dev libgeos-dev libproj-dev gdal-bin`).
+See `INSTALLATION.md` for full Debian 13 / Python 3.13 deployment, configuration keys, Keycloak and Zammad setup, and the one-time 1.0 upgrade (deadsnakes PPA on Ubuntu, system libs `libpq-dev libgeos-dev libproj-dev gdal-bin`).
 
 ## Development Commands
 

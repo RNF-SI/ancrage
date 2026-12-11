@@ -1,194 +1,146 @@
-# Déploiement Debian 13 (Trixie) - Python 3.13
+# Ancrage — Boîte à outils du Diagnostic d'Ancrage Territorial
 
-## Python 3.13 : prod vs local
+Ancrage est l'application de [Réserves Naturelles de France](https://www.reserves-naturelles.org)
+qui accompagne la réalisation d'un **Diagnostic d'Ancrage Territorial (DAT)** dans
+un espace naturel protégé : de la préparation de l'enquête jusqu'à l'analyse des
+résultats.
 
-| Environnement | Python disponible | Commande |
-|---|---|---|
-| **Debian 13 Trixie** (serveur prod) | `python3.13` dans les dépôts officiels | voir section 1 ci-dessous |
-| **Ubuntu 24.04 / Debian 12** (dev local) | Python 3.12 par défaut, pas de `python3.13` dans apt | voir section « Dev local Ubuntu » |
+> Installation et déploiement : voir [INSTALLATION.md](INSTALLATION.md).
 
-Sur Ubuntu 24.04, `apt install python3.13` échoue normalement : ce paquet n'existe pas dans les dépôts Ubuntu.
+## Le Diagnostic d'Ancrage Territorial
 
-## Dev local Ubuntu (24.04) ou Debian 12
+Une réserve naturelle ne se gère pas hors-sol : élus, riverains, usagers,
+acteurs économiques et partenaires la connaissent plus ou moins bien, s'y
+intéressent plus ou moins, s'y impliquent plus ou moins. Le DAT mesure cet
+**ancrage territorial**. Il donne aux gestionnaires un **état de référence**, puis
+des **recommandations** pour mieux intégrer le site dans son territoire.
 
-Installer Python 3.13 via le PPA [deadsnakes](https://launchpad.net/~deadsnakes/+archive/ubuntu/ppa) :
+C'est une enquête d'environ six mois, menée par une personne extérieure à l'équipe
+de gestion, l'**enquêteur** :
 
-```bash
-sudo apt install -y software-properties-common
-sudo add-apt-repository ppa:deadsnakes/ppa
-sudo apt update
-sudo apt install -y python3.13 python3.13-venv python3.13-dev \
-  build-essential libpq-dev libgeos-dev libproj-dev
-```
+1. **Se documenter** sur le site et sur la méthode.
+2. **Identifier les acteurs** à interroger — une trentaine, répartis entre les
+   groupes socio-professionnels du territoire.
+3. **Mener les entretiens**, semi-directifs, à partir d'une trame commune.
+4. **Saisir les réponses**, transposées en scores.
+5. **Analyser** : AFOM (atouts, faiblesses, opportunités, menaces), graphiques par
+   indicateur, facteurs d'influence.
+6. **Rédiger le rapport** : état d'ancrage et plan d'action à intégrer au plan de
+   gestion.
 
-Puis recréer le venv :
+L'ancrage est suivi dans la durée : un nouveau DAT est attendu une dizaine d'années
+plus tard. Les résultats de chaque site alimentent aussi un suivi national.
 
-```bash
-cd backend
-rm -rf .venv   # ou venv, selon le nom de votre dossier
-python3.13 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-pip install -r requirements.txt
-```
+## Ce que fait l'application
 
-> Alternative : continuer en local avec Python 3.12 (`python3.12 -m venv .venv`) le temps de préparer le serveur Trixie. Les dépendances du projet restent compatibles.
+Ancrage a deux volets.
 
-## 1) Prérequis système (Debian 13 Trixie)
+### Le site public : la méthode et ses ressources
 
-```bash
-sudo apt update
-sudo apt install -y \
-  python3.13 python3.13-venv python3.13-dev \
-  build-essential libpq-dev \
-  postgresql postgresql-contrib \
-  libgeos-dev libproj-dev gdal-bin \
-  git
-```
+Accessible sans compte :
 
-> Les dépendances Python du projet sont mises à jour pour Python 3.13.
+- **Méthodologie pas à pas** : les six étapes, avec pour chacune ses conseils, ses
+  fiches et ses documents à télécharger (trame d'entretien, notice de
+  consentement, journal des contacts, modèles de rapport, guide méthodologique…).
+- **Vidéos** de présentation de l'ancrage territorial et « mot de l'expert » pour
+  chaque étape.
+- **Formation** annuelle au DAT, au siège de RNF à Dijon.
+- **Formulaire de contact** — chaque message ouvre un ticket au support d'Ancrage.
 
-## 2) Récupération du code
+### L'espace de travail : conduire un diagnostic
 
-```bash
-git fetch
-git pull
-```
+Réservé aux utilisateurs connectés, il remplace le tableau de saisie Excel par un
+outil partagé. On y retrouve tous les diagnostics du réseau, et chacun travaille
+sur les siens.
 
-## 3) Environnement Python backend
+**Sites et diagnostics**
 
-```bash
-cd backend
-python3.13 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-pip install -r requirements.txt
-```
+- **Carte et liste** de tous les sites étudiés et de leurs diagnostics, filtrables
+  par région, département, statut du site, année et nom. Le filtre « Mes
+  diagnostics » ne garde que les siens.
+- **Sites** : un site se dessine sur la carte, par un point ou un polygone importé
+  en GeoJSON. Ses départements se déduisent de sa géométrie, et il porte son
+  statut (réserve naturelle nationale ou régionale, parc naturel, espace naturel
+  sensible, site Natura 2000…) et ses habitats.
+- **Diagnostics** : un diagnostic porte sur un ou plusieurs sites, pour une année
+  donnée. On peut y joindre des documents.
 
-## 4) Configuration applicative
+**Acteurs et entretiens**
 
-- Copier le fichier de configuration Flask (si première installation ou si modifié).
-- Vérifier les variables d'environnement (DB, secrets, mail, etc.).
+- **Fiche acteur** : fonction, structure, commune, groupe(s)
+  socio-professionnel(s) et profil cognitif.
+- **Constitution du panel** : les acteurs se créent un à un, se reprennent d'un
+  diagnostic précédent (pour refaire un DAT des années après), ou s'importent
+  depuis un fichier Excel.
+- **Saisie des entretiens** : questionnaire organisé par thèmes, avec pour chaque
+  question l'échelle de réponses attendue et un commentaire libre.
+- **Statut de l'entretien**, calculé à partir des réponses obligatoires. Celles-ci
+  dépendent du groupe de l'acteur (les membres du comité consultatif ont des
+  questions en plus), et le thème « Changement climatique et biodiversité » reste
+  facultatif.
 
-## 5) Migrations base de données
+**Analyse**
 
-Le schéma est géré **uniquement** par les migrations versionnées dans `backend/migrations/versions/`. À chaque déploiement, depuis `backend/` :
+- **AFOM** : les mots-clés relevés dans les entretiens sont classés en atouts,
+  faiblesses, opportunités et menaces. Les mots-clés proches se regroupent, et
+  leurs occurrences sont comptées sur l'ensemble du diagnostic.
+- **Graphiques** :
+  - radars des trois indicateurs d'ancrage (connaissance, intérêt, implication) ;
+  - scores médians par question et par groupe d'acteurs ;
+  - répartition des réponses.
 
-```bash
-flask db upgrade
-```
+  Chaque graphique s'exporte en PNG, prêt à coller dans le rapport.
+- **Graphiques personnalisés** : les mêmes graphiques, restreints aux questions,
+  aux groupes d'acteurs ou aux acteurs choisis, avec ou sans la réponse « N'a pas
+  exprimé de réponse claire ».
+- **Structures** : liste des structures interrogées.
 
-**Première installation** : `flask db upgrade` construit tout le schéma, extension PostGIS comprise, sur une base vide.
+**Exports**
 
-**Base existante créée avant le versionnement des migrations** (à faire une seule fois) :
+- **Matrice anonymisée** des réponses (Excel), disponible pour tout diagnostic.
+- **Export complet** des réponses avec les coordonnées des acteurs (Excel), et
+  liste des acteurs (CSV). Ces deux exports sont réservés au rédacteur du
+  diagnostic.
 
-```bash
-flask db stamp --purge 0001
-flask db upgrade
-```
+**Droits**
 
-`stamp` positionne la base sur l'état initial sans rien exécuter, et `--purge` efface une révision locale orpheline. `upgrade` applique ensuite la révision `0002`. Si `utilisateurs` contient encore les tables étrangères vers geonature_global, `0002` recopie les utilisateurs cités par les données et supprime ces tables, en s'arrêtant sans rien modifier si un identifiant est introuvable. Le serveur étranger `usershub_server` n'est pas supprimé : `DROP SERVER usershub_server CASCADE` une fois la bascule vérifiée.
+- Un diagnostic ne se modifie que par **la personne qui l'a créé**. Les autres
+  utilisateurs le consultent en lecture seule.
+- La **date de publication du rapport** fige le diagnostic en lecture seule, y
+  compris pour son rédacteur.
+- Un diagnostic peut être **désactivé** : il disparaît des listes sans être
+  supprimé.
 
-**Modifier le schéma** : modifier les modèles, puis `flask db migrate -m "description"`. Relire le fichier généré, `flask db upgrade`, et versionner le fichier avec le changement de modèle.
+## Accès
 
-Puis importer les scripts SQL (communes, départements, régions) si nécessaire.
+On se connecte avec son **compte du SI de RNF**. L'accès à Ancrage s'obtient sur la
+[plateforme d'inscription](https://plateformes.reserves-naturelles.org) ; c'est
+aussi là qu'on récupère un mot de passe oublié.
 
-Si les communes existent déjà mais sans latitude/longitude :
+## Architecture
 
-```sql
-UPDATE t_communes SET
-  latitude = ST_Y(ST_Centroid(geom)),
-  longitude = ST_X(ST_Centroid(geom));
-```
-
-## 6) Initialisation des données métier
-
-```bash
-python feed_database.py
-# ou feed_data_test.py pour les données de test
-python questions.py
-```
-
-## 7) Répertoire de logs
-
-```bash
-sudo mkdir -p /var/log/ancrage
-sudo chown "$USER":"$USER" /var/log/ancrage
-sudo chmod 755 /var/log/ancrage
-```
-
-## 8) Lancement du backend
-
-```bash
-python run.py
-```
-
-En production, privilégier `gunicorn` derrière un reverse proxy (nginx/apache).
-
-## 9) SBOM et Dependency-Track
-
-Le projet a deux chaînes de dépendances distinctes (Python et npm) : on génère donc
-deux SBOM CycloneDX, rattachés dans Dependency-Track à un projet parent `ancrage`.
-
-`scripts/generate-sbom.sh` est la version commune à tous les dépôts RNF, maintenue
-dans le skill `sbom-dependency-track`. Le corriger ici seulement ferait diverger les
-copies : reporter toute modification dans le skill.
-
-```bash
-./scripts/generate-sbom.sh
-```
-
-Les fichiers sont écrits dans `sbom/` (non versionné) :
-
-- `ancrage-backend.cdx.json` — construit à partir de `backend/requirements.txt`, dont toutes
-  les versions sont épinglées ;
-- `ancrage-frontend.cdx.json` — construit à partir de `frontend/package-lock.json`,
-  dépendances de production uniquement (`--avec-dev` pour inclure la chaîne de build).
-
-Envoi vers l'instance Dependency-Track :
-
-```bash
-./scripts/generate-sbom.sh --envoi
-```
-
-Les identifiants sont partagés par tous les dépôts RNF et vivent hors du projet :
+| | |
+|---|---|
+| Frontend | Angular 22, Angular Material, Leaflet (cartes), Chart.js (graphiques) |
+| Backend | API REST Flask 3 (Python 3.13), SQLAlchemy, Marshmallow, Flask-Migrate |
+| Base de données | PostgreSQL + PostGIS |
+| Authentification | Keycloak du SI de RNF (OIDC, Authorization Code + PKCE) |
+| Support | formulaire de contact → tickets Zammad |
+| Mesure d'audience | Matomo de RNF |
+| Sécurité des dépendances | SBOM CycloneDX envoyés à Dependency-Track à chaque release |
 
 ```
-~/.config/dependency-track/
-├── api.key   clé d'API, mode 600
-└── url       URL de l'API server — facultatif, le serveur RNF est la valeur par défaut
+backend/     API Flask — modèles, routes, schémas, migrations, tests
+frontend/    application Angular — src/app/core : coquille, authentification
+scripts/     génération des SBOM
 ```
 
-Les variables d'environnement `DT_API_KEY` et `DT_URL` restent prioritaires : c'est
-par elles que la CI fournit ses secrets.
+## Documentation
 
-`DT_URL` doit pointer vers l'**API server**, jamais vers l'interface web : ce sont
-deux services distincts, et le frontend répond HTTP 405 à tout envoi. Le script le
-vérifie avant d'envoyer quoi que ce soit.
-
-La clé d'API doit porter les permissions `BOM_UPLOAD`, `PROJECT_CREATION_UPLOAD`
-et `VIEW_PORTFOLIO`.
-
-Deux notions de version cohabitent, volontairement :
-
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `DT_VERSION` | `prod` | version des projets Dependency-Track — **fixe**, c'est l'environnement |
-| `APP_VERSION` | version de `frontend/package.json` | version applicative inscrite dans les SBOM |
-
-Garder `DT_VERSION` fixe évite de créer deux projets Dependency-Track à chaque
-release, qu'il faudrait re-tagger et re-rattacher à la main. Le numéro de release
-reste tracé par le composant racine des SBOM.
-
-`DT_PROJET` (défaut `ancrage`) préfixe les noms des projets, pour réutiliser le
-script sur un autre dépôt.
-
-### Automatisation
-
-[`.github/workflows/sbom.yml`](.github/workflows/sbom.yml) régénère et envoie les SBOM
-à chaque publication de release, et peut être déclenché à la main. Il attend deux
-secrets de dépôt : `DT_URL` et `DT_API_KEY`.
-
-Les projets `ancrage-backend` et `ancrage-frontend` sont à créer **une fois** dans
-Dependency-Track, avec leurs tags et leur rattachement au projet parent. Le workflow
-ne fait que déposer des BOM.
+- [INSTALLATION.md](INSTALLATION.md) — installation, configuration, déploiement et
+  mises à jour.
+- [CHANGELOG.md](CHANGELOG.md) — journal des versions.
+- [TESTS.md](TESTS.md) — points de contrôle des recettes.
+- [backend/docs/documentation_technique.md](backend/docs/documentation_technique.md)
+  — conventions de développement, notamment le modèle des classes du frontend.
+- [CLAUDE.md](CLAUDE.md) — architecture détaillée et pièges connus.
