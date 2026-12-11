@@ -1,8 +1,8 @@
 # Journal des versions
 
-## v0.3.0 — 11 décembre 2026
+## v1.0.0 — 11 décembre 2026
 
-Change la façon de se connecter et la plateforme technique. Pour les
+Première version majeure. Elle change la façon de se connecter et la plateforme technique. Pour les
 utilisateurs, la différence visible est la page de connexion, désormais celle
 du SI de RNF (Keycloak). Le reste de l'application fonctionne comme avant, sur
 des fondations remises à jour.
