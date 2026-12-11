@@ -1,5 +1,6 @@
 import { Component, inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AppConfig } from 'src/conf/app.config';
 import { Labels } from '@app/utils/labels';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -63,11 +64,16 @@ export class ContactComponent implements OnDestroy{
           
           const mail = Object.assign(new Mail(), this.formGroup.value);
           mail.token = token;
-          this.mailSub = this.mailService.sendMail(mail).subscribe(
-            reponse=>{
-              this.toaster.info(reponse.message);
+          this.mailSub = this.mailService.sendMail(mail).subscribe({
+            next: reponse => {
+              const ticket = reponse.ticketNumber ? ` (ticket n° ${reponse.ticketNumber})` : '';
+              this.toaster.success(`${reponse.message}${ticket}. Nous vous répondrons dans les meilleurs délais.`);
+              this.formGroup.reset({ destinataire: AppConfig.contact });
+            },
+            error: (erreur: HttpErrorResponse) => {
+              this.toaster.error(erreur.error?.error ?? "Erreur lors de l'envoi du message.");
             }
-          );
+          });
         }
       });
 

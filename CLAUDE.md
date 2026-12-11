@@ -80,6 +80,17 @@ Two business rules that are easy to miss:
 
 `routes/diagnostics.py` is the largest module (~1000 lines) and holds the chart aggregation endpoints (`/diagnostics/charts/average|repartition|radars`) plus their per-diagnostic parameter updates and the Excel import.
 
+### Contact form → Zammad ticket
+
+`POST /mail/send` (`routes/mail.py`, behind `@check_auth(1)`) verifies the reCAPTCHA v3 token, then opens a ticket in Zammad — same approach as socle-v2. No e-mail is sent any more. The Zammad token and reCAPTCHA secret never leave the server. Config keys in `config.py`: `ZAMMAD_URL`, `ZAMMAD_TOKEN`, `ZAMMAD_GROUP` (`Support Ancrage`), `RECAPTCHA_SECRET_KEY`; if one is missing the route answers 500 — it **fails closed** on purpose. Lessons from socle-v2:
+- **Rights are per group**: the token must belong to an agent with `create` on that group, or Zammad answers 403 at creation (a token can list groups without being allowed to create in them). Zammad also answers 403 to a call with no token at all.
+- **The group name is the full path**: nested groups are written `Parent::Child`, and a partial name is rejected.
+- The article is `type: web`, `sender: Customer`, `customer_id: guess:<email>`. Don't switch it to `type: email`: Zammad then requires a recipient and refuses with 422.
+- Zammad's error details are logged server-side only; the client gets a generic 502. On a 502, read the backend logs.
+- On RNF's infrastructure, Zammad was not reachable from SOCLE's server by its public name (containers behind pfSense, no NAT reflection; fixed with a DNS Host Override). Expect the same on Ancrage's server.
+
+`routes/contact_home_rnf.py` (the old home-rnf form, e-mail based) is no longer called by the frontend.
+
 ## Frontend Architecture
 
 - **Routing** (`app.routes.ts`): every route is a child of `NavHomeComponent` (`core/components/nav-home`) and guarded by `authGuard` (`core/auth`). Login, `AuthService` (`getCurrentUser()`) and the logout guard live in `@app/core/...`. "Mot de passe oublié" is an external link to `plateformes.reserves-naturelles.org/mot-de-passe-oublie` — there is no in-app reset page.
