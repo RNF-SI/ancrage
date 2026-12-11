@@ -176,7 +176,15 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     }
     if (sites.length > 0) {
       this.renderSiteMarkers();
+      return;
     }
+    // Plus rien à afficher (filtre « Mes diagnostics » sans résultat, par
+    // exemple) : sans ce nettoyage, les marqueurs précédents restaient en place.
+    this.markerClusterGroup?.clearLayers();
+    this.siteLayersGroup?.clearLayers();
+    // Réarmé pour recadrer la carte quand des sites réapparaîtront.
+    this.lastFittedSitesKey = '';
+    this.lastFittedActorsKey = '';
   }
 
   private readonly overlaySitePolygonStyle: L.PathOptions = {
