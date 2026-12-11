@@ -22,7 +22,7 @@ import { Acteur } from '@app/models/acteur.model';
 import { Question } from '@app/models/question.model';
 import { ToastrService } from 'ngx-toastr';
 import { StateService } from '@app/services/state.service';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 
 
 //Page de la saisie de l'entretien

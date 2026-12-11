@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { Acteur } from '@app/models/acteur.model';
 import { Commune } from '@app/models/commune.model';
 import { Nomenclature } from '@app/models/nomenclature.model';
@@ -22,7 +22,7 @@ import { Diagnostic } from '@app/models/diagnostic.model';
 import { SiteService } from '@app/services/sites.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 import { StateService } from '@app/services/state.service';
 import { filterCommunes } from '@app/utils/filter-communes';
 

@@ -25,11 +25,11 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { AlerteMotsClesComponent } from '@app/components/alertes/alerte-mots-cles/alerte-mots-cles.component';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { GraphMotsCles } from '@app/models/graph-mots-cles';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { ReponseService } from '@app/services/reponse.service';
 import { Question } from '@app/models/question.model';
 import { QuestionService } from '@app/services/question.service';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 import { Labels } from '@app/utils/labels';
 import { MatTooltipModule } from '@angular/material/tooltip';
 

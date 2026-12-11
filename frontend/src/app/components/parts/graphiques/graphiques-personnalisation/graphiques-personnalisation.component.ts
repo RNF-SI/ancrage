@@ -22,7 +22,7 @@ import { ChartData, ChartOptions, RadialLinearScaleOptions } from 'chart.js';
 import { GraphRepartition } from '@app/models/graph-repartition.model';
 import { AlerteTitreComponent } from '@app/components/alertes/alerte-titre/alerte-titre.component';
 import { MatDialog } from '@angular/material/dialog';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { couleurReponse } from '@app/utils/couleurs-graphiques';
 import { exporterCanvasPng } from '@app/utils/options-graphiques';

@@ -24,7 +24,7 @@ import { Labels } from '@app/utils/labels';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { EMPTY, forkJoin, Subscription, switchMap } from 'rxjs';
 import { AlerteShowActorDetailsComponent } from '../../alertes/alerte-show-actor-details/alerte-show-actor-details.component';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({

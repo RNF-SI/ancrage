@@ -18,7 +18,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { Departement } from '@app/models/departement.model';
 import { DepartementService } from '@app/services/departement.service';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { Labels } from '@app/utils/labels';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { StateService } from '@app/services/state.service';

@@ -8,7 +8,7 @@ import { Site } from '@app/models/site.model';
 import { SiteService } from '@app/services/sites.service';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { SitesDiagnosticsViewComponent } from '../parts/sites-diagnostics-view/sites-diagnostics-view.component';
-import { AuthService } from '@app/home-rnf/services/auth-service.service';
+import { AuthService } from '@app/core/auth/auth-service.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 //Affiche les diagnostics de l'utilisateur

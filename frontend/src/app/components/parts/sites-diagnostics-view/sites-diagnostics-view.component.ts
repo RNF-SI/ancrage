@@ -13,7 +13,7 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { MatIconModule } from "@angular/material/icon";
 import { FormsModule } from "@angular/forms";
 import { Labels } from "@app/utils/labels";
-import { AuthService } from "@app/home-rnf/services/auth-service.service";
+import { AuthService } from "@app/core/auth/auth-service.service";
 import { StateService } from "@app/services/state.service";
 
 @Component({

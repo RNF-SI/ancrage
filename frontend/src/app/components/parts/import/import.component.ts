@@ -17,7 +17,7 @@ import { Subscription } from 'rxjs';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { Acteur } from '@app/models/acteur.model';
 import { ToastrService } from 'ngx-toastr';
-import { LoadingSpinnerComponent } from '@app/home-rnf/components/loading-spinner/loading-spinner.component';
+import { LoadingSpinnerComponent } from '@app/core/components/loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'app-import',

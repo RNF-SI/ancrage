@@ -20,10 +20,6 @@ These are gitignored/untracked and the app will not build or start without them:
 
 - **`backend/config.py`** — defines the `Config` object (`SQLALCHEMY_DATABASE_URI`, `DOMAIN_FRONT`, secrets, mail).
 - **`frontend/src/environments/environment.ts`** — holds `flask_server` (API base URL), imported by every service. `angular.json` swaps in `environment.prod.ts` for the production build.
-- **Git submodule** `frontend/src/app/home-rnf` (from `RNF-SI/home-rnf`) — the frontend build fails without it:
-  ```bash
-  git submodule update --init --recursive
-  ```
 - **Log directory**: `sudo mkdir -p /var/log/ancrage && sudo chown $USER:$USER /var/log/ancrage`
 - **First DB setup**: import the SQL for communes/départements/régions, then if latitude/longitude are empty:
   `UPDATE t_communes SET latitude=ST_Y(ST_Centroid(geom)), longitude=ST_X(ST_Centroid(geom));`
@@ -86,7 +82,8 @@ Two business rules that are easy to miss:
 
 ## Frontend Architecture
 
-- **Routing** (`app.routes.ts`): every route is a child of `NavHomeComponent` **from the `home-rnf` submodule** and guarded by that submodule's `authGuard`. Login, forgot-password, `AuthService` (`getCurrentUser()`), and logout also come from `@app/home-rnf/...`. Don't reimplement auth in this repo — extend the submodule.
+- **Routing** (`app.routes.ts`): every route is a child of `NavHomeComponent` (`core/components/nav-home`) and guarded by `authGuard` (`core/auth`). Login, `AuthService` (`getCurrentUser()`) and the logout guard live in `@app/core/...`. "Mot de passe oublié" is an external link to `plateformes.reserves-naturelles.org/mot-de-passe-oublie` — there is no in-app reset page.
+- **`src/app/core`** — the former `RNF-SI/home-rnf` submodule, internalized (as in socle-v2). **The submodule was removed on purpose, don't bring it back**: its branches had diverged (`angular-19` vs `keycloak`, no common commit) and it no longer served as a shared base. Only what Ancrage uses was kept: app shell (`nav-home`, `search-bar-dialog`), `login`, `loading-spinner`, `SearchService`, `JsonService`. The socle's contact form, forgot-password, 404/access-denied pages, logout component, `excel`/`redirect`/`mail` services and its `input-error` pipe were dropped — Ancrage has its own `/contact` page (the footer's "Besoin d'aide ?" points to it), logout component and pipe. Auth is isolated in `core/auth/`: the only part to re-sync if RNF moves to Keycloak. `src/conf/app.config.ts` still configures the shell (titles, menu, search, `displayFooter`, `displayPartners`).
 - **Models** (`models/`): each model implements `copy()`, static `fromJson(data: Interface)`, and `toJson()`, with a matching interface in `interfaces/`. Models have **no constructor** so instances can be created with default field values. Creating or changing a model means updating all three methods and the interface — `documentation_technique.md` documents the exact per-field-type patterns (scalar / object / array). `graph-*.model.ts` are chart view models.
 - **Services** (`services/`): one per model, returning `Observable<Model>` mapped through `fromJson`. Geographic services (region/departement/commune) extend **`BaseEntityService<TModel, TInterface>`** (`base-entity.service.ts`), which centralizes `getAll`, the Bearer-token header, `shareReplay`, and `fromJson` mapping.
 - **`StateService`** holds cross-component reactive state (current diagnostic, current acteur, navigation breadcrumbs) as `BehaviorSubject`s with localStorage backup and validation. Prefer it over reading `localStorage` directly in components.
