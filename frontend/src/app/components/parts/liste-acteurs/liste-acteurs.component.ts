@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+
+import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -23,15 +23,15 @@ import { AlerteShowActorDetailsComponent } from '../../alertes/alerte-show-actor
   selector: 'app-liste-acteurs',
   templateUrl: './liste-acteurs.component.html',
   styleUrls: ['./liste-acteurs.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    CommonModule,
     MatExpansionModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
     FontAwesomeModule
-  ]
+]
 })
 export class ListeActeursComponent {
 

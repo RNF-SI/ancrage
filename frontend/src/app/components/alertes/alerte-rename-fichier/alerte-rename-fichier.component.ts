@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -20,6 +20,7 @@ export interface RenameFichierDialogData {
     FormsModule,
   ],
   templateUrl: './alerte-rename-fichier.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alerte-rename-fichier.component.css',
 })
 export class AlerteRenameFichierComponent {

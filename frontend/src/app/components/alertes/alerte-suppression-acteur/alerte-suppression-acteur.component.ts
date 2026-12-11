@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, Inject, inject } from '@angular/core';
+
+import { Component, Inject, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { Acteur } from '@app/models/acteur.model';
@@ -8,8 +8,9 @@ import { Labels } from '@app/utils/labels';
 
 @Component({
   selector: 'app-alerte-suppression-acteur',
-  imports: [MatDialogModule,CommonModule,MatButtonModule],
+  imports: [MatDialogModule, MatButtonModule],
   templateUrl: './alerte-suppression-acteur.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alerte-suppression-acteur.component.css'
 })
 export class AlerteSuppressionActeurComponent {

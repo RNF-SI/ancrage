@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+
+import { Component, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -16,14 +16,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
     selector: 'app-mes-diagnostics',
     templateUrl: './mes-diagnostics.component.html',
     styleUrls: ['./mes-diagnostics.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        CommonModule,
-        MatButtonModule,
-        FontAwesomeModule,
-        MatCardModule,
-        MatTooltipModule,
-        SitesDiagnosticsViewComponent,
-    ]
+    MatButtonModule,
+    FontAwesomeModule,
+    MatCardModule,
+    MatTooltipModule,
+    SitesDiagnosticsViewComponent
+]
 })
 
   export class MesDiagnosticsComponent{

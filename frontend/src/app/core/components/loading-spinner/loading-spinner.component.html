@@ -1,4 +1,6 @@
 <div class='spinner'>
-    <img class="spinner-img" src="/assets/images/embleme.svg">
-    <div *ngIf="progress" class="progress-text">{{ progress }}%</div>
+  <img class="spinner-img" src="/assets/images/embleme.svg">
+  @if (progress) {
+    <div class="progress-text">{{ progress }}%</div>
+  }
 </div>

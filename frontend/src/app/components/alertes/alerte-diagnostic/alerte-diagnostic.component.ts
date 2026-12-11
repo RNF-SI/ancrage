@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, Inject, inject } from '@angular/core';
+
+import { Component, Inject, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { Diagnostic } from '@app/models/diagnostic.model';
@@ -11,7 +11,8 @@ import { Labels } from '@app/utils/labels';
     selector: 'app-alerte-diagnostic',
     templateUrl: './alerte-diagnostic.component.html',
     styleUrls: ['./alerte-diagnostic.component.css'],
-    imports: [MatDialogModule, MatButtonModule, CommonModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatDialogModule, MatButtonModule],
     
 })
 export class AlerteDiagnosticComponent {

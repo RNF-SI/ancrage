@@ -9,9 +9,11 @@
           <mat-option [value]="st" required>{{ st.libelle }}</mat-option>
         }
       </mat-select>
-      <mat-error *ngIf="formGroup.get('statut_entretien')?.hasError('required')">
-        {{ data.labels.requiredState }}
-      </mat-error>
+      @if (formGroup.get('statut_entretien')?.hasError('required')) {
+        <mat-error>
+          {{ data.labels.requiredState }}
+        </mat-error>
+      }
     </mat-form-field>
 
     <mat-dialog-actions>

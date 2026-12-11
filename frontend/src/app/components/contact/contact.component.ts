@@ -1,5 +1,5 @@
-import { Component, inject, OnDestroy } from '@angular/core';
-import {CommonModule, Location} from '@angular/common';
+import { Component, inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Location } from '@angular/common';
 import { AppConfig } from 'src/conf/app.config';
 import { Labels } from '@app/utils/labels';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,22 +10,22 @@ import { MailService } from '@app/services/mail.service';
 import { Subscription } from 'rxjs';
 import { Mail } from '@app/models/mail.model';
 import { ReCaptchaV3Service, RecaptchaFormsModule, RecaptchaV3Module } from "ng-recaptcha-2";
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 
 @Component({
     selector: 'app-contact',
     templateUrl: './contact.component.html',
     styleUrls: ['./contact.component.css'],
-    imports:[
-      ReactiveFormsModule,
-      MatFormFieldModule,
-      MatButtonModule,
-      MatInputModule,
-      CommonModule,
-      MatError,
-      RecaptchaV3Module,
-      RecaptchaFormsModule
-    ],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatButtonModule,
+    MatInputModule,
+    MatError,
+    RecaptchaV3Module,
+    RecaptchaFormsModule
+],
     
 })
 export class ContactComponent implements OnDestroy{
@@ -50,7 +50,7 @@ export class ContactComponent implements OnDestroy{
   private recaptchaService = inject(ReCaptchaV3Service);
   public log: string[] = [];
   public declarativeFormCaptchaValue ?: string;
-  private toaster = inject(ToastrService);
+  private toaster = inject(NotificationService);
 
   recordMail(event : Event){
     event.preventDefault();

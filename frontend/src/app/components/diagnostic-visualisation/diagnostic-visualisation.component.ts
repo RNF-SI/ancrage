@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, ViewChild,signal, effect } from '@angular/core';
+import { Component, inject, OnDestroy, ViewChild, signal, effect, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
@@ -10,7 +10,7 @@ import { Site } from '@app/models/site.model';
 import { DiagnosticService } from '@app/services/diagnostic.service';
 import { forkJoin, Subscription } from 'rxjs';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 import { SiteService } from '@app/services/sites.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -48,9 +48,9 @@ import { ImportComponent } from "../parts/import/import.component";
     templateUrl: './diagnostic-visualisation.component.html',
     styleUrls: ['./diagnostic-visualisation.component.css'],
     standalone:true,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
     ListeActeursComponent,
-    CommonModule,
     MatButtonModule,
     MatChipsModule,
     MatIconModule,

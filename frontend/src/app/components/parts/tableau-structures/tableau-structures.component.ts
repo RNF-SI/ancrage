@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+
+import { Component, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatListModule } from '@angular/material/list';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { DiagnosticService } from '@app/services/diagnostic.service';
@@ -10,7 +10,8 @@ import { Subscription } from 'rxjs';
     selector: 'app-tableau-structures',
     templateUrl: './tableau-structures.component.html',
     styleUrls: ['./tableau-structures.component.css'],
-    imports: [CommonModule, MatListModule]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatListModule]
 })
 export class TableauStructuresComponent{
   

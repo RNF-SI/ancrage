@@ -1,5 +1,5 @@
-import { CommonModule } from "@angular/common";
-import { Component, computed, effect, inject, input, signal, OnDestroy } from "@angular/core";
+
+import { Component, computed, effect, inject, input, signal, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { Site } from "@app/models/site.model";
 import { Router } from "@angular/router";
@@ -20,7 +20,6 @@ import { StateService } from "@app/services/state.service";
   selector: "app-sites-diagnostics-view",
   standalone: true,
   imports: [
-    CommonModule,
     MatButtonModule,
     MapComponent,
     MatFormFieldModule,
@@ -28,9 +27,10 @@ import { StateService } from "@app/services/state.service";
     MatInputModule,
     MatSlideToggleModule,
     MatIconModule,
-    FormsModule,
-  ],
+    FormsModule
+],
   templateUrl: "./sites-diagnostics-view.component.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./sites-diagnostics-view.component.css"],
 })
 export class SitesDiagnosticsViewComponent implements OnDestroy {

@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,7 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { AvgPerQuestion } from '@app/interfaces/avg-per-question.interface';
 import { Acteur } from '@app/models/acteur.model';
-import { NgChartsModule } from 'ng2-charts';
+import { BaseChartDirective } from 'ng2-charts';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { GraphMoy } from '@app/models/graph-moy.model';
 import { Nomenclature } from '@app/models/nomenclature.model';
@@ -37,10 +37,11 @@ import { exporterCanvasPng } from '@app/utils/options-graphiques';
     FormsModule,
     MatButtonModule,
     ReactiveFormsModule,
-    NgChartsModule,
+    BaseChartDirective,
     MatSlideToggleModule
   ],
   templateUrl: './graphiques-personnalisation.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './graphiques-personnalisation.component.css'
 })
 export class GraphiquesPersonnalisationComponent {

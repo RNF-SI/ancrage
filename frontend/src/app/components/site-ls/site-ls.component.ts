@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, OnDestroy, signal } from '@angular/core';
+
+import { Component, effect, inject, input, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -16,7 +16,8 @@ import { Subscription } from 'rxjs';
     selector: 'app-site-ls',
     templateUrl: './site-ls.component.html',
     styleUrls: ['./site-ls.component.css'],
-    imports: [MatCardModule, CommonModule, MatButtonModule]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatCardModule, MatButtonModule]
 })
 export class SiteLsComponent implements OnDestroy{
   

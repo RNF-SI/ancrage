@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter, map, Observable, startWith, Subscription } from 'rxjs';
@@ -26,6 +26,7 @@ import { environment } from 'src/environments/environment';
     templateUrl: './nav-home.component.html',
     styleUrls: ['./nav-home.component.scss'],
     standalone: true,
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CommonModule, FontAwesomeModule, RouterModule, MatMenuModule, MatFormFieldModule, ReactiveFormsModule, MatToolbarModule, MatInputModule, MatAutocompleteModule, MatOptionModule, MatIconModule],
 })
 export class NavHomeComponent implements OnInit,AfterViewInit,OnDestroy {

@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { mapToCanActivate, Routes } from '@angular/router';
 import { IndexComponent } from './components/index/index.component';
 import { AncrageComponent } from './components/ancrage/ancrage.component';
 import { LogoutComponent } from './components/logout/logout.component';
@@ -9,7 +9,7 @@ import { NavHomeComponent } from './core/components/nav-home/nav-home.component'
 import { LoginComponent } from './core/components/login/login.component';
 import { authGuard } from './core/auth/auth-guard.service';
 import { LogoutLinkService } from './core/auth/logout-link.service';
-import { LazyDialogLoader } from './core/auth/lazy-dialog-loader.service';
+import { LazyDialog } from './core/auth/lazy-dialog-loader.service';
 import { DiagosticsListeComponent } from './components/diagnostics-liste/diagnostics-liste.component';
 import { MesDiagnosticsComponent } from './components/mes-diagnostics/mes-diagnostics.component';
 import { SiteComponent } from './components/site/site.component';
@@ -24,8 +24,8 @@ export const routes: Routes = [{
   path: '',
   component: NavHomeComponent,
   children: [
-    { path: 'logout', component: LogoutComponent, canActivate: [LogoutLinkService] },
-    { path: 'login', component: LoginComponent, canActivate: [LazyDialogLoader] },
+    { path: 'logout', component: LogoutComponent, canActivate: mapToCanActivate([LogoutLinkService]) },
+    { path: 'login', component: LoginComponent, canActivate: [LazyDialog] },
     { path: 'methodologie', component: AncrageComponent, canActivate: [authGuard] },
     { path: 'intro-connect', component: IntroConnectComponent, canActivate: [authGuard] },
     { path: 'contact', component: ContactComponent },

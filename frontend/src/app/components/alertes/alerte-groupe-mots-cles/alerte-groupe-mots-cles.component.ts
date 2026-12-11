@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, Inject } from '@angular/core';
+
+import { Component, inject, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { Diagnostic } from '@app/models/diagnostic.model';
@@ -8,7 +8,7 @@ import { Nomenclature } from '@app/models/nomenclature.model';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { Labels } from '@app/utils/labels';
 
 //Popup qui apparaît à la fusion de deux mots-clés
@@ -16,14 +16,14 @@ import { Labels } from '@app/utils/labels';
     selector: 'app-alerte-groupe-mots-cles',
     templateUrl: './alerte-groupe-mots-cles.component.html',
     styleUrls: ['./alerte-groupe-mots-cles.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-      MatButtonModule,
-      CommonModule,
-      MatDialogModule,
-      FormsModule,
-      MatFormFieldModule,
-      MatInputModule
-    ]
+    MatButtonModule,
+    MatDialogModule,
+    FormsModule,
+    MatFormFieldModule,
+    MatInputModule
+]
 })
 export class AlerteGroupeMotsClesComponent {
   constructor(
@@ -41,7 +41,7 @@ export class AlerteGroupeMotsClesComponent {
 
   labels = new Labels();
   keyword = new MotCle();
-  private toastr = inject(ToastrService);
+  private toastr = inject(NotificationService);
 
   get categoryLabel(): string {
     return this.keyword.categorie?.libelle ?? '—';

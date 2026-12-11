@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, OnDestroy, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormsModule, FormControl } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,7 +18,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Reponse } from '@app/models/reponse.model';
 import { Acteur } from '@app/models/acteur.model';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AlerteGroupeMotsClesComponent } from '@app/components/alertes/alerte-groupe-mots-cles/alerte-groupe-mots-cles.component';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -38,6 +38,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
     selector: 'app-mots-cles-zone',
     templateUrl: './mots-cles-zone.component.html',
     styleUrls: ['./mots-cles-zone.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatChipsModule,
         MatAutocompleteModule,
@@ -73,7 +74,7 @@ export class MotsClesZoneComponent implements OnDestroy{
   private nomenclatureService = inject(NomenclatureService);
   private motCleService = inject(MotCleService);
   showUnclassifiedError = false;
-  private toastr = inject(ToastrService);
+  private toastr = inject(NotificationService);
   dialog = inject(MatDialog);
   private tempIdCounter = -1;
   modeAnalyse = input<boolean>(false);

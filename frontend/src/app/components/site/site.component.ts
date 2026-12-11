@@ -1,7 +1,7 @@
-import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
+import { Component, effect, inject, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { CommonModule } from '@angular/common';
+
 import { GeoJsonPoint, GeoJsonSiteGeom } from '@app/interfaces/site.interface';
 import { Site } from '@app/models/site.model';
 import { FormsModule, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -33,16 +33,16 @@ import {
     selector: 'app-site',
     templateUrl: './site.component.html',
     styleUrls: ['./site.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-      MatInputModule, 
-      MatFormFieldModule, 
-      CommonModule, 
-      FormsModule, 
-      MatSelectModule, 
-      MatButtonModule, 
-      MapComponent, 
-      ReactiveFormsModule
-    ]
+    MatInputModule,
+    MatFormFieldModule,
+    FormsModule,
+    MatSelectModule,
+    MatButtonModule,
+    MapComponent,
+    ReactiveFormsModule
+]
 })
 export class SiteComponent implements OnDestroy{
   

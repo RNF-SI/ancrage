@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Ancrage is a territorial diagnostic ("ancrage territorial") application: a Flask/Python REST API backend (`/backend`) and an Angular 19 SPA frontend (`/frontend`). It analyzes territorial anchoring through diagnostics, interviews (entretiens), site visits, actors (acteurs), questionnaires, and data visualization (maps + charts). It is part of the RNF (Réserves Naturelles de France) ecosystem and reuses GeoNature's `pypnusershub` for authentication. **UI, code identifiers, comments and DB labels are in French** — keep new code in French to match.
+Ancrage is a territorial diagnostic ("ancrage territorial") application: a Flask/Python REST API backend (`/backend`) and an Angular 22 SPA frontend (`/frontend`). It analyzes territorial anchoring through diagnostics, interviews (entretiens), site visits, actors (acteurs), questionnaires, and data visualization (maps + charts). It is part of the RNF (Réserves Naturelles de France) ecosystem and reuses GeoNature's `pypnusershub` for authentication. **UI, code identifiers, comments and DB labels are in French** — keep new code in French to match.
 
 `backend/docs/documentation_technique.md` is the authoritative in-repo technical doc (in French), with worked code examples for the frontend model contract. Read it before large frontend refactors.
 
@@ -12,7 +12,7 @@ Ancrage is a territorial diagnostic ("ancrage territorial") application: a Flask
 
 - **Backend**: Flask 3.1.1, SQLAlchemy 1.4 + Flask-SQLAlchemy, PostgreSQL/PostGIS via GeoAlchemy2 + Shapely, Marshmallow schemas, Flask-Migrate/Alembic, Flask-Mail, pandas/openpyxl (Excel I/O). Python 3.13.
 - **Auth**: `pypnusershub` (GeoNature usershub) with the `LocalProvider`. This is NOT plain Flask-Login/Authlib — auth and register routes come from `pypnusershub`. The frontend sends `Authorization: Bearer <token>`; the token lives in `localStorage` under `tk_id_token`.
-- **Frontend**: Angular 19 (standalone components, signals), Angular Material + Bootstrap 5.3, Leaflet (+ markercluster/supercluster) for maps, Chart.js 3 + ng2-charts for charts, xlsx + file-saver + html2canvas (exports), ngx-toastr, ngx-matomo, ng-recaptcha-2, Moment.js (`fr-FR` locale). Node 22 (`.nvmrc`).
+- **Frontend**: Angular 22 (standalone components, signals), Angular Material + Bootstrap 5.3, Leaflet (+ markercluster/supercluster) for maps, Chart.js 3 + ng2-charts 11 for charts, xlsx + file-saver + html2canvas (exports), ngx-matomo, ng-recaptcha-2, Moment.js (`fr-FR` locale). Node 22.22 minimum (`frontend/.nvmrc`, run `nvm use` — nvm's default here is Node 20, which Angular 22 refuses).
 
 ## Required Local Setup (files not in the repo)
 
@@ -92,7 +92,7 @@ Two business rules that are easy to miss:
 - **Styling**: Angular Material with a custom theme in `src/styles/`, plus Bootstrap and the legacy `assets/css/*.css` (webflow/RNF site). `postcss.config.js` references a `tailwindcss` plugin that is not installed — Tailwind is effectively inert; don't write Tailwind classes.
 - `dexie` is declared in `package.json` but is not imported anywhere in the source; there is no working offline/IndexedDB cache today.
 
-## Angular 19 Conventions (follow these)
+## Angular 22 Conventions (follow these)
 
 - **Standalone components** with explicit `imports: [...]` — no NgModules, no `standalone: true` (it's the default). Providers are configured in `main.ts` via `bootstrapApplication`.
 - **`inject()`** over constructor injection: `private siteService = inject(SiteService);`
@@ -101,7 +101,12 @@ Two business rules that are easy to miss:
 - **Input signals**: `data = input<any>();` instead of `@Input()`. They are read-only — copy into a local variable if the component mutates the value.
 - **`@if` / `@for`** control flow instead of `*ngIf` / `*ngFor`.
 - Use `forkJoin` for parallel API calls; anything still using `Subscription` must unsubscribe in `ngOnDestroy`.
-- Path aliases: `@app/*`, `@services/*`, `@assets/*`.
+- Path aliases: `@app/*`, `@services/*`, `@assets/*`, plus `src/*` (e.g. `src/conf/app.config`). TypeScript 6 refuses `baseUrl`, so they are all declared in `paths`; `moduleResolution` is `bundler` (Angular 22 packages don't resolve under `node10`).
+- **Change detection**: Angular 22 is zoneless by default, but the app still relies on zone.js — `main.ts` provides `provideZoneChangeDetection()`. Remove it and HTTP responses stop triggering rendering: views stay empty **with no error**. The official migration also put `ChangeDetectionStrategy.Eager` on every component to keep the old behaviour.
+- **Route guards** must be functions (`CanActivateFn`): Angular 22 calls class guards as functions and fails with "guard is not a function". Wrap a remaining class with `mapToCanActivate([...])`, as done for `LogoutLinkService`.
+- **Notifications**: use `NotificationService` (`core/services`, MatSnackBar) — `success/info/warning/error(message, titre?)`. It replaced ngx-toastr, which has no Angular 22 release; colours and position (below the navbar) are in `styles.scss`.
+- **Charts**: ng2-charts 11 — import `BaseChartDirective` (no more `NgChartsModule`); `provideCharts(withDefaultRegisterables())` is in `main.ts`.
+- Leaflet.markercluster's types are loaded through `"types"` in `tsconfig.app.json` / `tsconfig.spec.json` (the side-effect import of `leaflet.markercluster/dist/...` does not pull them in).
 
 ## Database & Migrations
 

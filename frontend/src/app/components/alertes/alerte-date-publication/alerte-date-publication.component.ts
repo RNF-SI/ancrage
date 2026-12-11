@@ -1,4 +1,4 @@
-import { Component, inject, Inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, Inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { Diagnostic } from '@app/models/diagnostic.model';
 import { AlerteActeurComponent } from '../alerte-acteur/alerte-acteur.component';
@@ -33,6 +33,7 @@ import { DateAdapter } from '@angular/material/core';
       FontAwesomeModule, 
       MatTooltipModule
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone:true
 })
 export class AlerteDatePublicationComponent implements OnInit,OnDestroy{

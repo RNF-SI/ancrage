@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Inject, OnDestroy } from '@angular/core';
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { AppConfig } from 'src/conf/app.config';
 import { AuthService } from '../../auth/auth-service.service';
-import { CommonModule } from '@angular/common';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,7 +25,8 @@ export interface LoginData {
     templateUrl: 'login.component.html',
     styleUrls: ['./login.component.scss'],
     standalone:true,
-    imports:[CommonModule,ReactiveFormsModule,MatFormFieldModule,MatInputModule,MatButtonModule,MatIconModule,MatProgressBarModule,FontAwesomeModule,InputErrorPipe]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule, FontAwesomeModule, InputErrorPipe]
 })
 export class LoginComponent implements OnDestroy {
   enable_sign_up: boolean = false;
@@ -50,7 +51,7 @@ export class LoginComponent implements OnDestroy {
     @Inject(MAT_DIALOG_DATA) private data: LoginData,
     public _authService: AuthService,
     private ref: MatDialogRef<LoginComponent>,
-    private _toasterService: ToastrService
+    private _toasterService: NotificationService
   ) {
     // Initialisation des contrôles de formulaire
     this.identifiant = new UntypedFormControl(null, Validators.required);

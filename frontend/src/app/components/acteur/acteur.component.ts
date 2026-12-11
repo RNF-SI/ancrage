@@ -1,9 +1,9 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
+
+import { Component, computed, effect, inject, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -31,18 +31,18 @@ import { filterCommunes } from '@app/utils/filter-communes';
     selector: 'app-acteur',
     templateUrl: './acteur.component.html',
     styleUrls: ['./acteur.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-      CommonModule, 
-      MatFormFieldModule, 
-      ReactiveFormsModule, 
-      MatSelectModule, 
-      FormsModule, 
-      MatInputModule, 
-      MatAutocompleteModule, 
-      MatButtonModule, 
-      MatProgressSpinnerModule,
-      LoadingSpinnerComponent
-    ]
+    MatFormFieldModule,
+    ReactiveFormsModule,
+    MatSelectModule,
+    FormsModule,
+    MatInputModule,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    LoadingSpinnerComponent
+]
 
 })
 export class ActeurComponent implements OnDestroy{
@@ -75,7 +75,7 @@ export class ActeurComponent implements OnDestroy{
   private authService = inject(AuthService);
   private actorSubscription?:Subscription;
   private actorService = inject(ActeurService);
-  private toastr = inject(ToastrService);
+  private toastr = inject(NotificationService);
   private siteService = inject(SiteService);
   private diagnosticService = inject(DiagnosticService);
   user_id=0;

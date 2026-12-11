@@ -9,6 +9,7 @@ import {
   output,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Acteur } from '@app/models/acteur.model';
@@ -22,7 +23,7 @@ import html2canvas from 'html2canvas';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '@app/core/services/notification.service';
 import { Subscription } from 'rxjs';
 import * as L from 'leaflet';
 import {
@@ -58,6 +59,7 @@ L.Icon.Default.mergeOptions({
   templateUrl: './map.component.html',
   styleUrls: ['./map.component.css'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatButtonModule, MatIconModule, MatTooltipModule, LeafletModule, LeafletMarkerClusterModule]
 })
 export class MapComponent implements AfterViewInit, OnDestroy {
@@ -90,7 +92,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   labels = new Labels();
   @ViewChild('mapContainer') mapContainer!: ElementRef<HTMLElement>;
   @ViewChild('geoJsonInput') geoJsonInput?: ElementRef<HTMLInputElement>;
-  private readonly toaster = inject(ToastrService);
+  private readonly toaster = inject(NotificationService);
 
   constructor() {
     effect(() => {

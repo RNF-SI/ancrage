@@ -1,19 +1,20 @@
 /// <reference types="@angular/localize" />
 
+import { provideZoneChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from './app/app.component';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { routes } from './app/app.routes'
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faFacebook } from '@fortawesome/free-brands-svg-icons';
-import { provideToastr } from 'ngx-toastr';
 import { MomentDateAdapter, MAT_MOMENT_DATE_ADAPTER_OPTIONS, MAT_MOMENT_DATE_FORMATS } from '@angular/material-moment-adapter';
 import { DateAdapter, MAT_DATE_LOCALE, MAT_DATE_FORMATS } from '@angular/material/core';
 import { RECAPTCHA_V3_SITE_KEY } from "ng-recaptcha-2";
 import { provideMatomo, withRouter } from 'ngx-matomo-client';
 import { Chart } from 'chart.js';
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { pluginLegendeRepliee, pluginTitreAdaptatif } from '@app/utils/options-graphiques';
 
 library.add(faFacebook)
@@ -26,13 +27,13 @@ Chart.register(pluginTitreAdaptatif, pluginLegendeRepliee)
 
 bootstrapApplication(AppComponent, {
   providers: [
+    // Angular 22 démarre sans zone.js par défaut ; l'application en dépend
+    // encore pour déclencher la détection de changements après les appels HTTP.
+    provideZoneChangeDetection(),
     provideRouter(routes),
     provideAnimations(),
-    provideHttpClient(), 
-    provideToastr({
-      positionClass: 'toast-below-nav',
-      progressBar: true,
-    }),
+    provideHttpClient(withXhr()),
+    provideCharts(withDefaultRegisterables()),
     {
       provide: DateAdapter,
       useClass: MomentDateAdapter,

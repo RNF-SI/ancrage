@@ -2,7 +2,7 @@
 
 L’application comprend deux parties :
 -	Une application backend en python avec Flask reliée à une base de données PostGreSQL
--	Une application frontend en typescript et Angular 19
+-	Une application frontend en typescript et Angular 22
 Le fichier readme indique comment installer le projet. 
 
 Elle est conçue pour être exécutée dans un environnement Linux. Si vous êtes sous Windows, il faut installer WSL.
@@ -26,7 +26,7 @@ Un dossier routes comprend une série de routes regroupées par modèle. Les fic
 Les logs s’enregistrent dans le répertoire /var/log/ancrage.
 
 <h2>Frontend</h2>
-Le projet a été converti en Angular 19. Dans cette version, les composants sont "standalone" par défaut. Il n'est donc plus nécessaire de préciser standalone:true. En revanche, pour les autres éléments, il faut encore le préciser.
+Le projet a été converti en Angular 19, puis monté en Angular 22. Depuis Angular 19, les composants sont "standalone" par défaut. Il n'est donc plus nécessaire de préciser standalone:true. En revanche, pour les autres éléments, il faut encore le préciser.
 
     @Component({
         selector: 'app-acteur',
@@ -42,10 +42,11 @@ Les modules et les sous-composants utilisés doivent être importés dans un tab
     import { provideAnimations } from '@angular/platform-browser/animations';
     import { provideRouter } from '@angular/router';
     import { routes } from './app/app.routes'
-    import { provideHttpClient } from '@angular/common/http';
+    import { provideHttpClient, withXhr } from '@angular/common/http';
+    import { provideZoneChangeDetection } from '@angular/core';
+    import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
     import { library } from '@fortawesome/fontawesome-svg-core';
     import { faFacebook } from '@fortawesome/free-brands-svg-icons';
-    import { provideToastr } from 'ngx-toastr';
     import { MomentDateAdapter, MAT_MOMENT_DATE_ADAPTER_OPTIONS, MAT_MOMENT_DATE_FORMATS } from '@angular/material-moment-adapter';
     import { DateAdapter, MAT_DATE_LOCALE, MAT_DATE_FORMATS } from '@angular/material/core';
 
@@ -53,10 +54,11 @@ Les modules et les sous-composants utilisés doivent être importés dans un tab
 
     bootstrapApplication(AppComponent, {
     providers: [
+        provideZoneChangeDetection(),
         provideRouter(routes),
         provideAnimations(),
-        provideHttpClient(), 
-        provideToastr(),
+        provideHttpClient(withXhr()),
+        provideCharts(withDefaultRegisterables()),
         {
         provide: DateAdapter,
         useClass: MomentDateAdapter,
@@ -67,6 +69,8 @@ Les modules et les sous-composants utilisés doivent être importés dans un tab
     ]
     }).catch(err => console.error(err));
     
+Angular 22 fonctionne par défaut sans zone.js : `provideZoneChangeDetection()` la réactive, l'application en dépendant encore pour rafraîchir les vues après les appels HTTP. Les notifications passent par `NotificationService` (`core/services`, sur MatSnackBar), qui remplace ngx-toastr, sans version compatible Angular 22.
+
 Les services doivent être déclarés en variable privée avec la méthode inject().
 
     private siteService = inject(SiteService);
