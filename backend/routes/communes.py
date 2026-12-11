@@ -4,10 +4,10 @@ from models.models import *
 from schemas.metier import *
 from routes import bp
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 @bp.route('/commune/<id_commune>', methods=['GET', 'PUT', 'DELETE'])
-@check_auth(1)
+@auth_requise
 def communeMethods(id_commune):
     logger.info(f"📍 Requête {request.method} sur la commune ID={id_commune}")
     commune = Commune.query.filter_by(id_commune=id_commune).first()
@@ -36,7 +36,7 @@ def communeMethods(id_commune):
         return {"success": "Suppression terminée"}
 
 @bp.route('/communes', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllCommunes():
     if request.method == 'GET':
         logger.info("📋 Récupération de toutes les communes (sans champs volumineux)")

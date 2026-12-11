@@ -3,11 +3,11 @@ from flask import request, jsonify
 from schemas.metier import *
 from routes import bp
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 
 @bp.route('/region/<id_region>', methods=['GET','PUT','DELETE'])
-@check_auth(1)
+@auth_requise
 def regionMethods(id_region):
     region = Region.query.filter_by(id_region=id_region).first()
     logger.info(f"Requête sur la région ID={id_region} : {region}")
@@ -36,7 +36,7 @@ def regionMethods(id_region):
         return {"success": "Suppression terminée"}
 
 @bp.route('/region',methods=['POST'])
-@check_auth(1)
+@auth_requise
 def postRegion():
     if request.method == 'POST': 
         data = request.get_json()
@@ -49,7 +49,7 @@ def postRegion():
         return getRegion(region)
 
 @bp.route('/regions',methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllRegions():
     if request.method == 'GET': 
         logger.info("Récupération de toutes les régions")
@@ -59,7 +59,7 @@ def getAllRegions():
         return jsonify(usersObj)
 
 @bp.route('/regions/<mnemonique>',methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllRegionsByUSer(mnemonique):
     if request.method == 'GET': 
         logger.info(f"Récupération des régions avec mnemonique = {mnemonique}")

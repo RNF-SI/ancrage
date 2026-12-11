@@ -5,7 +5,8 @@ from sqlalchemy.orm import aliased, joinedload, selectinload
 from routes import bp,datetime, slugify, uuid,func,request,jsonify, timezone
 from datetime import datetime
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
+from flask import g
 import pandas as pd
 import json, re
 from routes.reponses import (
@@ -16,7 +17,7 @@ from routes.reponses import (
 from routes.functions import normaliser_nom_mot_cle, filtres_reponses_scorantes
 
 @bp.route('/diagnostic/<int:id_diagnostic>/<slug>', methods=['GET','PUT','DELETE'])
-@check_auth(1)
+@auth_requise
 def diagnosticMethods(id_diagnostic, slug):
     diagnostic = Diagnostic.query.filter_by(id_diagnostic=id_diagnostic).first()
 
@@ -65,7 +66,7 @@ def diagnosticMethods(id_diagnostic, slug):
             return jsonify({'error': 'Slug invalide'}), 400
 
 @bp.route('/diagnostic/disable/<int:id_diagnostic>/<slug>', methods=['PUT'])
-@check_auth(1)        
+@auth_requise
 def disableDiagnostic(id_diagnostic, slug):
     diagnostic = Diagnostic.query.filter_by(id_diagnostic=id_diagnostic).first()
 
@@ -85,14 +86,15 @@ def disableDiagnostic(id_diagnostic, slug):
         return jsonify({'error': 'Slug invalide'}), 400
 
 @bp.route('/diagnostic',methods=['POST'])
-@check_auth(1)
+@auth_requise
 def postDiagnostic():
     data = request.get_json()
 
     diagnostic = Diagnostic()
     diagnostic.nom=data['nom']
     diagnostic.created_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-    diagnostic.created_by = data['created_by']
+    diagnostic.created_by = g.utilisateur.id_role
+    diagnostic.id_organisme = g.utilisateur.id_organisme
     diagnostic.identite_createur = data['identite_createur']
     myuuid = uuid.uuid4()
     diagnostic.slug = slugify(diagnostic.nom) + '-' + str(myuuid)
@@ -106,7 +108,7 @@ def postDiagnostic():
     return getDiagnostic(diagnostic)
 
 @bp.route('/diagnostics',methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllDiagnostics():
     if request.method == 'GET': 
         # Ajout de pagination et eager loading
@@ -126,7 +128,7 @@ def getAllDiagnostics():
         return jsonify(usersObj)
 
 @bp.route('/diagnostics-site/has-other', methods=['POST'])
-@check_auth(1)
+@auth_requise
 def hasOtherDiagnosticsOnSites():
     data = request.get_json()
 
@@ -148,7 +150,7 @@ def hasOtherDiagnosticsOnSites():
     return jsonify({'has_other': has_other}), 200
 
 @bp.route('/diagnostics-site', methods=['POST'])
-@check_auth(1)    
+@auth_requise
 def getAllDiagnosticsBySites():
     data = request.get_json()
 
@@ -174,7 +176,7 @@ def getAllDiagnosticsBySites():
     return jsonify(schema.dump(filtered_diagnostics))
 
 @bp.route('/diagnostics/charts/average/<id_diagnostic>')
-@check_auth(1)
+@auth_requise
 def getAveragebyQuestion(id_diagnostic):
     # Aliases pour les différentes utilisations de Nomenclature
     ValeurReponse = aliased(Nomenclature)     # tn
@@ -224,7 +226,7 @@ def getAveragebyQuestion(id_diagnostic):
     return jsonify(data)
 
 @bp.route("/diagnostics/charts/repartition/<id_diagnostic>", methods=["GET"])
-@check_auth(1)
+@auth_requise
 def get_reponses_par_theme(id_diagnostic):
 
     ValeurReponse = aliased(Nomenclature)
@@ -276,7 +278,7 @@ def get_reponses_par_theme(id_diagnostic):
     return jsonify(output)
 
 @bp.route('/diagnostic/params/charts/average',methods=['PUT'])
-@check_auth(1)
+@auth_requise
 def getAveragebyQuestionParams():
 
     data = request.get_json()
@@ -350,7 +352,7 @@ def getAveragebyQuestionParams():
     return jsonify(data)
 
 @bp.route("/diagnostic/params/charts/repartition", methods=["PUT"])
-@check_auth(1)
+@auth_requise
 def get_reponses_par_themeParams():
 
     data = request.get_json()
@@ -419,7 +421,7 @@ def get_reponses_par_themeParams():
     return jsonify(output)
 
 @bp.route('/diagnostic/structures/<int:id_diagnostic>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def get_structures_by_diagnostic(id_diagnostic):
 
     structures = (
@@ -435,7 +437,7 @@ def get_structures_by_diagnostic(id_diagnostic):
     return jsonify({'structures': structure_list})
 
 @bp.route("/diagnostics/charts/radars/<int:id_diagnostic>", methods=["GET"])
-@check_auth(1)
+@auth_requise
 def get_scores(id_diagnostic):
 
     ValeurReponse = aliased(Nomenclature)
@@ -487,7 +489,7 @@ def get_scores(id_diagnostic):
     return jsonify(data)
 
 @bp.route("/diagnostic/params/charts/radars", methods=["PUT"])
-@check_auth(1)
+@auth_requise
 def get_scoresParams():
 
     data = request.get_json()
@@ -609,7 +611,7 @@ def changeValuesDiagnostic(diagnostic,data):
                         commune_id=a.commune_id,
                         structure=a.structure,
                         created_at=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'),
-                        created_by=data['created_by'],
+                        created_by=g.utilisateur.id_role,
                         diagnostic_id=diagnostic.id_diagnostic,
                         categories=a.categories,
                         slug=a.slug,

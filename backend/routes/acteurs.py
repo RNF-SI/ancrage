@@ -10,12 +10,12 @@ from routes.reponses import (
     recalculate_afom_for_diagnostic,
     cleanup_orphan_mots_cles_for_diagnostic,
 )
-from pypnusershub.decorators import check_auth
-from flask_login import current_user
+from auth import auth_requise
+from flask import g
 
 
 @bp.route('/acteur/<id_acteur>/<slug>', methods=['GET', 'PUT','DELETE']) # Vérifie l'authentification (bloque si non authentifié)
-@check_auth(1)  # Vérifie le niveau de droit
+@auth_requise
 def acteurMethods(id_acteur, slug):
     logger.info(f"🔍 Requête {request.method} pour l'acteur {id_acteur} avec slug '{slug}'")
     acteur = Acteur.query.filter_by(id_acteur=id_acteur).first()
@@ -39,7 +39,7 @@ def acteurMethods(id_acteur, slug):
             logger.info(f" Données reçues : {data}")
             acteur = changeValuesActeur(acteur, data)
             acteur.modified_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-            acteur.modified_by = data['modified_by']
+            acteur.modified_by = g.utilisateur.id_role
 
             db.session.commit()
             logger.info(f"💾 Modifications enregistrées pour l'acteur {id_acteur}")
@@ -57,6 +57,7 @@ def acteurMethods(id_acteur, slug):
             return jsonify({'error': 'Slug invalide'}), 400
 
 @bp.route('/acteur/', methods=['POST'])
+@auth_requise
 def postActeur():
     if request.method == 'POST':
         logger.info(" Création d'un nouvel acteur")
@@ -80,7 +81,7 @@ def postActeur():
         acteur.created_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
         myuuid = uuid.uuid4()
         acteur.slug = slugify(acteur.nom) + '-' + str(myuuid)
-        acteur.created_by = data.get('created_by', 'unknown')
+        acteur.created_by = g.utilisateur.id_role
         # Gérer le cas où diagnostic est None
         if data.get('diagnostic') is not None:
             acteur.diagnostic_id = data['diagnostic']['id_diagnostic']
@@ -92,7 +93,7 @@ def postActeur():
         return getActeur(acteur)
 
 @bp.route('/acteur/state/<id_acteur>/<id_statut>', methods=['PUT'])
-@check_auth(1)
+@auth_requise
 def changeStateInterview(id_acteur, id_statut):
     logger.info(f"🔁 Changement de statut de l'acteur {id_acteur} vers {id_statut}")
     data = request.get_json()
@@ -104,7 +105,7 @@ def changeStateInterview(id_acteur, id_statut):
 
     acteur.statut_entretien_id = id_statut
     acteur.modified_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-    acteur.modified_by = data['modified_by']
+    acteur.modified_by = g.utilisateur.id_role
 
     db.session.add(acteur)
     db.session.commit()
@@ -156,14 +157,14 @@ def getAllActeursBySites():
         return jsonify({'error': "Champ 'id_sites' requis"}), 400
 
 @bp.route('/acteurs/diagnostic/<int:id_diagnostic>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllActeursByDiag(id_diagnostic):
     acteurs = Acteur.query.filter_by(diagnostic_id=id_diagnostic).all()
     schema = ActeurLiteSchema(many=True)
     return jsonify(schema.dump(acteurs)), 200
 
 @bp.route('/acteurs/diagnostic/<int:id_diagnostic>/export', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getActeursForExport(id_diagnostic):
     acteurs = (
         Acteur.query
@@ -198,13 +199,13 @@ def _get_mots_cles_for_acteur(acteur_id):
 
 
 @bp.route('/acteurs/diagnostic/<int:id_diagnostic>/export-complet', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getActeursForFullExport(id_diagnostic):
     diagnostic = Diagnostic.query.filter_by(id_diagnostic=id_diagnostic).first()
     if not diagnostic:
         return jsonify({'error': 'Diagnostic non trouvé'}), 404
 
-    if int(diagnostic.created_by) != int(current_user.id_role):
+    if int(diagnostic.created_by) != g.utilisateur.id_role:
         return jsonify({'error': 'Accès réservé au rédacteur du diagnostic'}), 403
 
     acteurs = (
@@ -232,7 +233,7 @@ def getActeursForFullExport(id_diagnostic):
     return jsonify(acteurs_data), 200
 
 @bp.route('/acteurs/<created_by>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllActeursByUSer(created_by):
     logger.info(f"📋 Récupération des acteurs créés par : {created_by}")
     acteurs = Acteur.query.filter_by(created_by=created_by).all()

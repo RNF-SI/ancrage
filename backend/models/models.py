@@ -1,7 +1,7 @@
 # Import du db défini dans app.py
 from flask_sqlalchemy import SQLAlchemy
 from geoalchemy2 import Geometry
-from sqlalchemy.dialects.postgresql import VARCHAR
+from sqlalchemy.dialects.postgresql import UUID, VARCHAR
 
 db = SQLAlchemy() # Lie notre app à SQLAlchemy
 
@@ -16,6 +16,47 @@ site_departement = db.Table(
     db.Column('site_id', db.Integer, db.ForeignKey('t_sites.id_site', ondelete="CASCADE")),
     db.Column('departement_id', db.Integer, db.ForeignKey('t_departement.id_departement', ondelete="CASCADE"))
 )
+
+class Organisme(db.Model):
+    """Organisme d'un utilisateur, recopié depuis Keycloak à la connexion.
+
+    `id_organisme` est l'identifiant historique d'UsersHub, porté par
+    l'attribut du groupe Keycloak /organismes/<slug> : on le reprend tel quel,
+    sans séquence locale.
+    """
+    __tablename__ = 'bib_organismes'
+    __table_args__ = {'schema': 'utilisateurs'}
+
+    id_organisme = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    uuid_organisme = db.Column(db.String)
+    nom_organisme = db.Column(db.String, nullable=False)
+    date_update = db.Column(db.DateTime)
+
+
+class Role(db.Model):
+    """Utilisateur d'Ancrage, recopié depuis Keycloak à la connexion.
+
+    `uuid_role` est le `sub` du compte Keycloak : l'identifiant stable,
+    commun à toutes les applications. `id_role` est la clé locale que portent
+    created_by / modified_by — reprise d'UsersHub (`legacy_id_role`) quand le
+    compte en a une, sinon tirée de `utilisateurs.t_roles_id_role_seq` (à
+    partir de 1 000 000). Aucun mot de passe n'est stocké ici.
+    """
+    __tablename__ = 't_roles'
+    __table_args__ = {'schema': 'utilisateurs'}
+
+    id_role = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    uuid_role = db.Column(UUID(as_uuid=False), unique=True, nullable=False)
+    identifiant = db.Column(db.String)
+    nom_role = db.Column(db.String)
+    prenom_role = db.Column(db.String)
+    email = db.Column(db.String)
+    id_organisme = db.Column(db.Integer, db.ForeignKey('utilisateurs.bib_organismes.id_organisme'))
+    organisme = db.relationship('Organisme')
+    active = db.Column(db.Boolean, default=True)
+    date_insert = db.Column(db.DateTime)
+    date_update = db.Column(db.DateTime)
+
 
 class Region(db.Model):
     __tablename__ = 't_regions'
@@ -82,8 +123,8 @@ class Site(db.Model):
     departements = db.relationship('Departement', secondary='cor_site_departement', back_populates='sites',passive_deletes=True)
     created_at = db.Column(db.DateTime)
     modified_at = db.Column(db.DateTime)
-    created_by = db.Column(db.Integer)
-    modified_by = db.Column(db.Integer)
+    created_by = db.Column(db.Integer, db.ForeignKey('utilisateurs.t_roles.id_role'))
+    modified_by = db.Column(db.Integer, db.ForeignKey('utilisateurs.t_roles.id_role'))
     slug = db.Column(db.String)
 
 site_diagnostic = db.Table(
@@ -102,10 +143,10 @@ class Diagnostic(db.Model):
     date_fin = db.Column(db.DateTime)
     date_rapport = db.Column(db.DateTime)
     identite_createur = db.Column(db.String,default="")
-    id_organisme = db.Column(db.Integer)
+    id_organisme = db.Column(db.Integer, db.ForeignKey('utilisateurs.bib_organismes.id_organisme'))
     created_at = db.Column(db.DateTime)
     modified_at = db.Column(db.DateTime)
-    created_by = db.Column(db.Integer)
+    created_by = db.Column(db.Integer, db.ForeignKey('utilisateurs.t_roles.id_role'))
     is_read_only = db.Column(db.Boolean,default=False)
     acteurs = db.relationship('Acteur', back_populates='diagnostic')
     documents = db.relationship('Document', backref='diagnostic')
@@ -133,8 +174,8 @@ class Acteur(db.Model):
     diagnostic = db.relationship('Diagnostic', back_populates='acteurs')
     created_at = db.Column(db.DateTime)
     modified_at = db.Column(db.DateTime)
-    created_by = db.Column(db.Integer)
-    modified_by = db.Column(db.Integer)
+    created_by = db.Column(db.Integer, db.ForeignKey('utilisateurs.t_roles.id_role'))
+    modified_by = db.Column(db.Integer, db.ForeignKey('utilisateurs.t_roles.id_role'))
     commune = db.relationship("Commune", backref="acteurs")
     categories = db.relationship('Nomenclature', secondary='cor_categorie_acteur', back_populates='acteurs_c')
     reponses = db.relationship('Reponse', back_populates='acteur')

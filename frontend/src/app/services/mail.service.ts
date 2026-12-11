@@ -22,12 +22,7 @@ export class MailService {
   // Envoie le formulaire de contact : le serveur ouvre un ticket Zammad.
   // Le jeton Zammad ne transite jamais par le navigateur.
   sendMail(mail:Mail):Observable<ReponseContact>{
-    // Jeton lu à l'envoi : le service est un singleton créé avant une
-    // éventuelle connexion.
-    const token = localStorage.getItem('tk_id_token');
-    return this.http.post<ReponseContact>(this.BASE_URL + '/send', mail.toJson(),{
-      headers: { Authorization: `Bearer ${token}` }
-    });
+    return this.http.post<ReponseContact>(this.BASE_URL + '/send', mail.toJson());
   }
 
 }

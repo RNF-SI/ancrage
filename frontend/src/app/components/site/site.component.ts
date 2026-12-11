@@ -96,7 +96,7 @@ export class SiteComponent implements OnDestroy{
   constructor() {
     this.setupDepartementAutoFill();
     effect(() => {
-      this.user_id.set(this.authService.getCurrentUser().id_role);
+      this.user_id.set(this.authService.getCurrentUser()!.id_role);
       this.diagnostic = this.stateService.getCurrentDiagnostic()!;    
       
       const { id_site, slug } = this.routeParams() as Params;

@@ -1,46 +1,16 @@
-export class User {
-    id_role: string;
-    id_organisme: number;
-    prenom_role: string;
-    nom_role: string;
-    identifiant: string;
-
-    constructor(id_role: string, id_organisme: number, prenom_role: string, nom_role: string, identifiant: string) {
-        this.id_role = id_role;
-        this.id_organisme = id_organisme;
-        this.prenom_role = prenom_role;
-        this.nom_role = nom_role;
-        this.identifiant = identifiant;
-    }
-}
-
-export interface userRnsObj {
-    items: userRns[]
-    limit: number
-    page: number
-    total: number
-    total_filtered: number
-}
-
-export interface userRns {
-    role_id: number
-    rn_id: number
-    rn_nom: string
-    area_x: string
-    area_y: string
-}
-
-export interface userAppRulesObj {
-    items: userAppRules[]
-    limit: number
-    page: number
-    total: number
-    total_filtered: number
-}
-
-export interface userAppRules {
-    unique_id: number,
-    id_role: number,
-    id_application: number,
-    id_droit_max: number
+/**
+ * Utilisateur connecté, tel que le renvoie la route `/me` de l'API.
+ *
+ * `id_role` est l'identifiant historique d'UsersHub (attribut Keycloak
+ * `legacy_id_role`) : c'est lui que portent created_by / modified_by, et que
+ * les composants comparent pour accorder les droits d'édition.
+ */
+export interface User {
+  id_role: number;
+  identifiant: string;
+  prenom_role: string;
+  nom_role: string;
+  email: string;
+  id_organisme: number | null;
+  nom_organisme: string | null;
 }

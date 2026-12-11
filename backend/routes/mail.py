@@ -4,11 +4,11 @@ from flask import request, jsonify
 from routes import bp,current_app
 import requests
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 
 @bp.route("/mail/send", methods=["POST"])
-@check_auth(1)
+@auth_requise
 def send_mail():
     """Ouvre un ticket Zammad depuis le formulaire de contact, sur le modèle de SOCLE.
 

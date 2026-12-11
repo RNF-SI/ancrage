@@ -34,10 +34,7 @@ export class DepartementService extends BaseEntityService<Departement, IDepartem
     }
 
     const url = `${environment.flask_server}departements/intersects`;
-    const token = localStorage.getItem('tk_id_token');
-    return this.http.post<IDepartement[]>(url, body, {
-      headers: { Authorization: `Bearer ${token}` },
-    }).pipe(
+    return this.http.post<IDepartement[]>(url, body).pipe(
       map(departements => departements.map(d => Departement.fromJson(d)))
     );
   }

@@ -4,21 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Ancrage is a territorial diagnostic ("ancrage territorial") application: a Flask/Python REST API backend (`/backend`) and an Angular 22 SPA frontend (`/frontend`). It analyzes territorial anchoring through diagnostics, interviews (entretiens), site visits, actors (acteurs), questionnaires, and data visualization (maps + charts). It is part of the RNF (Réserves Naturelles de France) ecosystem and reuses GeoNature's `pypnusershub` for authentication. **UI, code identifiers, comments and DB labels are in French** — keep new code in French to match.
+Ancrage is a territorial diagnostic ("ancrage territorial") application: a Flask/Python REST API backend (`/backend`) and an Angular 22 SPA frontend (`/frontend`). It analyzes territorial anchoring through diagnostics, interviews (entretiens), site visits, actors (acteurs), questionnaires, and data visualization (maps + charts). It is part of the RNF (Réserves Naturelles de France) ecosystem and authenticates against RNF's Keycloak realm `si-rnf`. **UI, code identifiers, comments and DB labels are in French** — keep new code in French to match.
 
 `backend/docs/documentation_technique.md` is the authoritative in-repo technical doc (in French), with worked code examples for the frontend model contract. Read it before large frontend refactors.
 
 ## Technology Stack
 
 - **Backend**: Flask 3.1.1, SQLAlchemy 1.4 + Flask-SQLAlchemy, PostgreSQL/PostGIS via GeoAlchemy2 + Shapely, Marshmallow schemas, Flask-Migrate/Alembic, Flask-Mail, pandas/openpyxl (Excel I/O). Python 3.13.
-- **Auth**: `pypnusershub` (GeoNature usershub) with the `LocalProvider`. This is NOT plain Flask-Login/Authlib — auth and register routes come from `pypnusershub`. The frontend sends `Authorization: Bearer <token>`; the token lives in `localStorage` under `tk_id_token`.
+- **Auth**: Keycloak (realm `si-rnf`), adapted from tourbières. Public client `ancrage-spa` in Authorization Code + PKCE, so the code exchange happens in the browser and the API has no login route. The API validates tokens locally with PyJWT + JWKS (`backend/auth.py`). pypnusershub / UsersHub are gone. See "Authentication — Keycloak" below.
 - **Frontend**: Angular 22 (standalone components, signals), Angular Material + Bootstrap 5.3, Leaflet (+ markercluster/supercluster) for maps, Chart.js 3 + ng2-charts 11 for charts, xlsx + file-saver + html2canvas (exports), ngx-matomo, ng-recaptcha-2, Moment.js (`fr-FR` locale). Node 22.22 minimum (`frontend/.nvmrc`, run `nvm use` — nvm's default here is Node 20, which Angular 22 refuses).
 
 ## Required Local Setup (files not in the repo)
 
 These are gitignored/untracked and the app will not build or start without them:
 
-- **`backend/config.py`** — defines the `Config` object (`SQLALCHEMY_DATABASE_URI`, `DOMAIN_FRONT`, secrets, mail).
+- **`backend/config.py`** — defines the `Config` object (`SQLALCHEMY_DATABASE_URI`, `DOMAIN_FRONT`, secrets, mail, the `KEYCLOAK_*` keys and the Zammad keys).
 - **`frontend/src/environments/environment.ts`** — holds `flask_server` (API base URL), imported by every service. `angular.json` swaps in `environment.prod.ts` for the production build.
 - **Log directory**: `sudo mkdir -p /var/log/ancrage && sudo chown $USER:$USER /var/log/ancrage`
 - **First DB setup**: import the SQL for communes/départements/régions, then if latitude/longitude are empty:
@@ -55,13 +55,13 @@ python tests/run_tests.py                          # full suite + coverage (mode
 python -m pytest tests/test_routes_complete.py -v   # one file
 python -m pytest tests/test_routes_complete.py::test_name -v   # one test
 ```
-`tests/conftest.py` builds the app via `create_app()` and **mocks `pypnusershub`'s `AuthManager.init_app`** so tests run without the auth backend. It keeps the real `SQLALCHEMY_DATABASE_URI` from `config.py` (despite the "base en mémoire" comment), so a reachable database is still required. Fixtures: `app`, `client`, `runner`.
+`tests/conftest.py` builds the app via `create_app()` with the real `SQLALCHEMY_DATABASE_URI` from `config.py`, so a reachable database is still required. Fixtures: `app`, `client`, `runner`. Nothing neutralizes `@auth_requise`, so the route tests in `test_routes_complete.py` / `test_utilities.py` get 401. Tests that need a route either call `view.__wrapped__` (`test_contact_zammad.py`) or sign tokens with a throwaway RSA key and replace the JWKS client (`test_auth_keycloak.py`).
 
 ## Backend Architecture
 
-- **App factory** (`app/__init__.py` `create_app()`): the ordering matters and is fragile. It wires config → mail → Migrate → CORS → `db.init_app`, then **injects `db` into `pypnusershub.db`, `pypnusershub.db.models`, `pypnusershub.auth` and `pypnusershub.login_manager` before** initializing `login_manager` / `auth_manager` with the `LocalProvider`, then registers the pypnusershub auth + register blueprints, then the app blueprint. Reordering these steps breaks auth.
+- **App factory** (`app/__init__.py` `create_app()`): config → mail → Migrate → `db.init_app` → CORS (restricted to `DOMAIN_FRONT`, with the `Authorization` header allowed) → the app blueprint.
 - **Single blueprint**: `routes/__init__.py` defines `bp = Blueprint('main', __name__)` and imports every route module at the bottom. **Adding a route file means adding it to that import list**, or the routes are silently never registered.
-- **Route auth**: routes are protected with `@check_auth(1)` from `pypnusershub.decorators`, placed under `@bp.route(...)`. Follow this on new endpoints — note a few existing routes lack it.
+- **Route auth**: routes are protected with `@auth_requise` from `auth.py`, placed under `@bp.route(...)`. Follow this on new endpoints; note that a few existing read routes lack it. The authenticated user is `g.utilisateur` (a `Role`). **`created_by` / `modified_by` are always set server-side from `g.utilisateur.id_role`, never from the request body.**
 - **Shared query helpers** live in `routes/functions.py` (e.g. `checkCCG`, `required_questions_query`), not in the route modules. Put cross-route business logic there.
 - **Models**: all SQLAlchemy models in the single file `models/models.py` (~250 lines). Business tables are prefixed `t_`, association tables `cor_*`. Geographic models use GeoAlchemy2 geometry columns (`Site.geom` MULTIPOLYGON, `Site.geom_pt` POINT, SRID 4326).
 - **Schemas**: Marshmallow (de)serialization in `schemas/metier.py`.
@@ -75,14 +75,14 @@ python -m pytest tests/test_routes_complete.py::test_name -v   # one test
 Main chain: `Diagnostic` → `Acteur` (interviewees) → `Reponse` (one per acteur×question, enforced by `uq_acteur_question`) → `MotCle` (keywords, self-referencing via `mots_cles_groupe`) → `Afom` (AFOM/SWOT scoring). `Diagnostic` links to `Site` many-to-many via `cor_sites_diagnostics`; `Site` links to `Departement` and habitats.
 
 Two business rules that are easy to miss:
-- **Read-only diagnostics**: a diagnostic is editable only when `created_by == current user id_role` and `is_read_only` is false; `is_disabled` soft-deletes. The frontend recomputes this per component.
+- **Read-only diagnostics**: a diagnostic is editable only when `created_by == current user id_role` and `is_read_only` is false; `is_disabled` soft-deletes. The frontend recomputes this per component, using the `id_role` returned by `/me`.
 - **CCG questionnaire branching**: whether an actor belongs to the "Membres ou participants au CCG" category changes which questions are required for interview-status computation, and the "Changement climatique et biodiversité" sub-theme is always optional — see `routes/functions.py`.
 
 `routes/diagnostics.py` is the largest module (~1000 lines) and holds the chart aggregation endpoints (`/diagnostics/charts/average|repartition|radars`) plus their per-diagnostic parameter updates and the Excel import.
 
 ### Contact form → Zammad ticket
 
-`POST /mail/send` (`routes/mail.py`, behind `@check_auth(1)`) verifies the reCAPTCHA v3 token, then opens a ticket in Zammad — same approach as socle-v2. No e-mail is sent any more. The Zammad token and reCAPTCHA secret never leave the server. Config keys in `config.py`: `ZAMMAD_URL`, `ZAMMAD_TOKEN`, `ZAMMAD_GROUP` (`Support Ancrage`), `RECAPTCHA_SECRET_KEY`; if one is missing the route answers 500 — it **fails closed** on purpose. Lessons from socle-v2:
+`POST /mail/send` (`routes/mail.py`, behind `@auth_requise`) verifies the reCAPTCHA v3 token, then opens a ticket in Zammad — same approach as socle-v2. No e-mail is sent any more. The Zammad token and reCAPTCHA secret never leave the server. Config keys in `config.py`: `ZAMMAD_URL`, `ZAMMAD_TOKEN`, `ZAMMAD_GROUP` (`Support Ancrage`), `RECAPTCHA_SECRET_KEY`; if one is missing the route answers 500 — it **fails closed** on purpose. Lessons from socle-v2:
 - **Rights are per group**: the token must belong to an agent with `create` on that group, or Zammad answers 403 at creation (a token can list groups without being allowed to create in them). Zammad also answers 403 to a call with no token at all.
 - **The group name is the full path**: nested groups are written `Parent::Child`, and a partial name is rejected.
 - The article is `type: web`, `sender: Customer`, `customer_id: guess:<email>`. Don't switch it to `type: email`: Zammad then requires a recipient and refuses with 422.
@@ -93,8 +93,8 @@ Two business rules that are easy to miss:
 
 ## Frontend Architecture
 
-- **Routing** (`app.routes.ts`): every route is a child of `NavHomeComponent` (`core/components/nav-home`) and guarded by `authGuard` (`core/auth`). Login, `AuthService` (`getCurrentUser()`) and the logout guard live in `@app/core/...`. "Mot de passe oublié" is an external link to `plateformes.reserves-naturelles.org/mot-de-passe-oublie` — there is no in-app reset page.
-- **`src/app/core`** — the former `RNF-SI/home-rnf` submodule, internalized (as in socle-v2). **The submodule was removed on purpose, don't bring it back**: its branches had diverged (`angular-19` vs `keycloak`, no common commit) and it no longer served as a shared base. Only what Ancrage uses was kept: app shell (`nav-home`, `search-bar-dialog`), `login`, `loading-spinner`, `SearchService`, `JsonService`. The socle's contact form, forgot-password, 404/access-denied pages, logout component, `excel`/`redirect`/`mail` services and its `input-error` pipe were dropped — Ancrage has its own `/contact` page (the footer's "Besoin d'aide ?" points to it), logout component and pipe. Auth is isolated in `core/auth/`: the only part to re-sync if RNF moves to Keycloak. `src/conf/app.config.ts` still configures the shell (titles, menu, search, `displayFooter`, `displayPartners`).
+- **Routing** (`app.routes.ts`): every route is a child of `NavHomeComponent` (`core/components/nav-home`), and protected pages use `authGuard` (`core/auth`). `/login` (`loginRedirect`) and `/logout` (`logoutLink`) never activate: they only redirect to Keycloak. `/auth/callback` is the OIDC return page.
+- **`src/app/core`** — the former `RNF-SI/home-rnf` submodule, internalized (as in socle-v2). **The submodule was removed on purpose, don't bring it back**: its branches had diverged (`angular-19` vs `keycloak`, no common commit) and it no longer served as a shared base. Only what Ancrage uses was kept: app shell (`nav-home`, `search-bar-dialog`), `login`, `loading-spinner`, `SearchService`, `JsonService`. The socle's contact form, forgot-password, 404/access-denied pages, logout component, `excel`/`redirect`/`mail` services and its `input-error` pipe were dropped — Ancrage has its own `/contact` page (the footer's "Besoin d'aide ?" points to it), logout component and pipe. Auth lives in `core/auth/` and is now Keycloak (see below). `src/conf/app.config.ts` holds the Keycloak URL, realm and client id, and configures the shell (titles, menu, search, `displayFooter`, `displayPartners`).
 - **Models** (`models/`): each model implements `copy()`, static `fromJson(data: Interface)`, and `toJson()`, with a matching interface in `interfaces/`. Models have **no constructor** so instances can be created with default field values. Creating or changing a model means updating all three methods and the interface — `documentation_technique.md` documents the exact per-field-type patterns (scalar / object / array). `graph-*.model.ts` are chart view models.
 - **Services** (`services/`): one per model, returning `Observable<Model>` mapped through `fromJson`. Geographic services (region/departement/commune) extend **`BaseEntityService<TModel, TInterface>`** (`base-entity.service.ts`), which centralizes `getAll`, the Bearer-token header, `shareReplay`, and `fromJson` mapping.
 - **`StateService`** holds cross-component reactive state (current diagnostic, current acteur, navigation breadcrumbs) as `BehaviorSubject`s with localStorage backup and validation. Prefer it over reading `localStorage` directly in components.
@@ -102,6 +102,44 @@ Two business rules that are easy to miss:
 - **Labels**: all user-facing strings live in the `Labels` class in `utils/labels.ts` — instantiate it and use it from the template. Beware: Angular exports a homonymous `Labels`; import the project one.
 - **Styling**: Angular Material with a custom theme in `src/styles/`, plus Bootstrap and the legacy `assets/css/*.css` (webflow/RNF site). `postcss.config.js` references a `tailwindcss` plugin that is not installed — Tailwind is effectively inert; don't write Tailwind classes.
 - `dexie` is declared in `package.json` but is not imported anywhere in the source; there is no working offline/IndexedDB cache today.
+
+## Authentication — Keycloak
+
+Adapted from tourbières, with one difference that drives the whole design: Ancrage attaches its data to a local integer `id_role` (`created_by`, `modified_by`, edit rights), and its users live in local tables. **A user's stable identity is their `uuid_role`, the Keycloak `sub`, which is the same in every RNF application.** The `id_role` is only a local key.
+
+**Frontend** (`core/auth/`):
+1. A guard calls `beginKeycloakLogin()`, which stores a PKCE `code_verifier` and a `state` in `sessionStorage`, then redirects to the realm.
+2. `AuthCallbackComponent` checks the `state`, then exchanges the code for tokens (stored in `localStorage`).
+3. It then calls **`GET /me`**, whose answer (`id_role`, names, organisme) is what `getCurrentUser()` returns. A 403 means the account could not be recorded (see the conflict case below): the page asks the user to contact support and offers to log in with another account.
+4. `apiTokenInterceptor` adds the access token **only to requests to `environment.flask_server`** and refreshes it when needed. Services must not set `Authorization` themselves. Don't send it to Keycloak either: on the token endpoint, the header breaks the code exchange.
+
+**Backend** (`auth.py`), `@auth_requise` on every protected route:
+- **Local validation**: JWKS, cached by `PyJWKClient`. The audience check is done by hand, on `aud` or else `azp` = `KEYCLOAK_APP_CLIENT_ID`, because Keycloak often puts `account` in `aud`.
+- **Access is checked by Keycloak, not by the app**, as in GeoNature. The "Client Access Guard" script in the realm's browser flow requires the `access` client role of `ancrage-spa`, granted through a role mapping on the group `/applications/ancrage`. It refuses the login before any code is issued, with the generic message "invalid user or password, or access not authorized", which doesn't confirm that the credentials were right. A valid token for `ancrage-spa` therefore counts as authorization. **Don't add a group check in the app**: it duplicates Keycloak and leaks which accounts exist.
+- **Identity**: the user is looked up by `uuid_role` = `sub`. On a first login:
+  - if the token carries the `legacy_id_role` claim (accounts inherited from UsersHub), that id is kept, which stays consistent with existing data;
+  - if not (accounts created directly in Keycloak, which will soon be the norm), the id is taken from `utilisateurs.t_roles_id_role_seq`. It starts at 1 000 000 so it never collides with a UsersHub id. That id will differ from the one other applications use; this is intended, since only the uuid links the applications.
+  - If a `legacy_id_role` is already held by another uuid, the login is refused (403). Someone else's data is never reassigned silently.
+- **Provisioning**: the user is copied into `utilisateurs.t_roles` on their first request. `/me` refreshes names, e-mail and organisme on every new session.
+- **Organisme**: it is a group `/organismes/<slug>` whose attributes (`id_organisme`, `nom_organisme`, `uuid_organisme`) are not in the token. They are read through the Admin API with the service account `KEYCLOAK_ADMIN_CLIENT_ID` / `_SECRET`, whose token is cached. If that call fails, login still succeeds and the known organisme is kept.
+- **Fails closed**: missing config gives 503, never an open route. Failure causes are logged, not returned to the client.
+
+**Keycloak setup this relies on** (realm `si-rnf`):
+- **`ancrage-spa` client**: public, standard flow, PKCE S256. Redirect URIs `<origin>/auth/callback`, post-logout `<origin>/`, web origins `<origin>`, for both the production domain and `http://localhost:4200`.
+- **Mapper on `ancrage-spa`**, in the access token: *User Attribute* `legacy_id_role` → claim `legacy_id_role`. It is optional (without it, every new user gets a sequence id) but it keeps the UsersHub id of inherited accounts. No groups mapper is needed.
+- **`access` client role** on `ancrage-spa`, granted by role mapping to the group `/applications/ancrage`, which contains the users. The realm's browser flow must include the Client Access Guard (GeoNature's "Présentation Keycloak et GeoNature" deck, `GeoNature/tmp/deck-keycloak`).
+- **`ancrage-admin` client**: confidential, service account only, with the `realm-management` roles `view-users` and `query-groups`.
+
+### Local user tables (`utilisateurs` schema)
+
+`utilisateurs.t_roles` and `utilisateurs.bib_organismes` are **ordinary local tables** (models `Role`, `Organisme`). `uuid_role` is `NOT NULL UNIQUE` and is the lookup key. `id_role` is either the UsersHub id or a value from `t_roles_id_role_seq` (≥ 1 000 000); `id_organisme` keeps the Keycloak group attribute. No passwords are stored. They used to be postgres_fdw foreign tables pointing at geonature_global. `scripts/bascule_utilisateurs_locaux.py` (`--dry-run` / `--execute`, idempotent, one transaction) does the switch, once per environment:
+1. copies the users cited in `t_diagnostics` / `t_sites` / `t_acteurs`, plus their organismes;
+2. drops the foreign tables;
+3. sets the `0` ("unknown author") values to NULL;
+4. adds FKs from `created_by`, `modified_by` and `t_diagnostics.id_organisme`;
+5. creates the `id_role` sequence. On an already switched database, rerunning the script only (re)creates the sequence and the `NOT NULL` on `uuid_role`.
+
+So the tables only contain Ancrage users: the ones cited by existing data plus whoever has logged in since.
 
 ## Angular 22 Conventions (follow these)
 

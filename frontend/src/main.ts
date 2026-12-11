@@ -6,7 +6,8 @@ import { AppComponent } from './app/app.component';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { routes } from './app/app.routes'
-import { provideHttpClient, withXhr } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { apiTokenInterceptor } from '@app/core/auth/api-token.interceptor';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { faFacebook } from '@fortawesome/free-brands-svg-icons';
 import { MomentDateAdapter, MAT_MOMENT_DATE_ADAPTER_OPTIONS, MAT_MOMENT_DATE_FORMATS } from '@angular/material-moment-adapter';
@@ -32,7 +33,7 @@ bootstrapApplication(AppComponent, {
     provideZoneChangeDetection(),
     provideRouter(routes),
     provideAnimations(),
-    provideHttpClient(withXhr()),
+    provideHttpClient(withXhr(), withInterceptors([apiTokenInterceptor])),
     provideCharts(withDefaultRegisterables()),
     {
       provide: DateAdapter,

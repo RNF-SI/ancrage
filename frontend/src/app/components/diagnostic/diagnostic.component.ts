@@ -110,7 +110,7 @@ export class DiagnosticComponent implements OnDestroy{
     effect(() => {
       let diagnostic:Diagnostic = this.stateService.getCurrentDiagnostic()!
       this.previousPage = this.stateService.getCurrentPreviousPage()
-      this.user = this.authService.getCurrentUser();
+      this.user = this.authService.getCurrentUser()!;
       this.stateService.setPageCreationDiag(this.router.url);
       const { id_diagnostic, slug } = this.routeParams() as Params;
       const id = Number(id_diagnostic);

@@ -138,7 +138,7 @@ export class GraphiquesPersonnalisationComponent {
 
     effect(() =>{
    
-      this.id_user = this.authService.getCurrentUser().id_role;
+      this.id_user = this.authService.getCurrentUser()!.id_role;
   
     });
   }

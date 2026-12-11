@@ -177,9 +177,9 @@ export class SitesDiagnosticsViewComponent implements OnDestroy {
     this.sitesEffectCleanup = () => sitesEffectRef.destroy();
 
     const userEffectRef = effect(() => {
-      const user = this.authService.getCurrentUser();
+      const user = this.authService.getCurrentUser()!;
       this.user_id.set(user.id_role);
-      this.id_organisme.set(user.id_organisme);
+      this.id_organisme.set(user.id_organisme ?? 0);
       this.stateService.clearAll();
       this.stateService.setPreviousPage(this.router.url);
     });

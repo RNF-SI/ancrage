@@ -150,7 +150,7 @@ export class MotsClesZoneComponent implements OnDestroy{
     effect(() => {
       if (this.modeAnalyse()) return;
 
-      const user = this.authService.getCurrentUser();
+      const user = this.authService.getCurrentUser()!;
       this.id_role.set(user.id_role);
 
       const diagId = this.diagnostic().id_diagnostic;
@@ -199,7 +199,7 @@ export class MotsClesZoneComponent implements OnDestroy{
   }
 
   getDataAnalysis(){
-    let user = this.authService.getCurrentUser();
+    let user = this.authService.getCurrentUser()!;
     this.id_role.set(user.id_role);
     const sections$ = this.nomenclatureService.getAllByType('AFOM'); 
     const results$ = this.diagnosticService.getOccurencesKeyWords(this.diagnostic().id_diagnostic);

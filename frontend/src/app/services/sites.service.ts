@@ -19,7 +19,6 @@ export class SiteService {
 	private http = inject(HttpClient);
 	private router = inject(Router);
 	private stateService = inject(StateService);
-	private token = localStorage.getItem('tk_id_token');
 	
 	private asSiteArray(data: ISite[] | Record<string, ISite> | null | undefined): ISite[] {
 		if (!data) return [];
@@ -29,9 +28,7 @@ export class SiteService {
 
 	//Récupère tous les sites
 	getAll(): Observable<Site[]> {
-		return this.http.get<ISite[] | Record<string, ISite>>(this.GET_ALL_URL,{
-			headers: { Authorization: `Bearer ${this.token}` }
-			}).pipe(
+		return this.http.get<ISite[] | Record<string, ISite>>(this.GET_ALL_URL).pipe(
 			shareReplay(1),
 			map(data => this.asSiteArray(data).map(siteJson => Site.fromJson(siteJson)))
 		);
@@ -39,9 +36,7 @@ export class SiteService {
 
 	//Récupère tous les sites en fonction du créateur du diag
 	getAllByUser(user_id:number): Observable<Site[]> {
-		return this.http.get<ISite[] | Record<string, ISite>>(this.GET_ALL_URL+'/'+user_id,{
-			headers: { Authorization: `Bearer ${this.token}` }
-			}).pipe(
+		return this.http.get<ISite[] | Record<string, ISite>>(this.GET_ALL_URL+'/'+user_id).pipe(
 			shareReplay(1),
 			map(data => this.asSiteArray(data).map(siteJson => Site.fromJson(siteJson)))
 		);
@@ -49,9 +44,7 @@ export class SiteService {
 
 	//Récupère un site
 	get(id:number,slug: string): Observable<Site> {
-		return this.http.get<ISite>(this.BASE_URL + id + '/' + slug,{
-			headers: { Authorization: `Bearer ${this.token}` }
-			}).pipe(
+		return this.http.get<ISite>(this.BASE_URL + id + '/' + slug).pipe(
 			shareReplay(1),
 			map(siteJson => Site.fromJson(siteJson))
 		);
@@ -59,9 +52,7 @@ export class SiteService {
 
 	//Ajout
 	add(site: Site): Observable<Site> {
-		return this.http.post<ISite>(this.BASE_URL, site.toJson(),{
-			headers: { Authorization: `Bearer ${this.token}` }
-			}).pipe(
+		return this.http.post<ISite>(this.BASE_URL, site.toJson()).pipe(
 			map(siteJson => Site.fromJson(siteJson))
 		);
 	}
@@ -69,9 +60,7 @@ export class SiteService {
 	//Mise à jour
 	update(site: Site): Observable<Site> {
 		const route = this.BASE_URL + site.id_site + '/' + site.slug;
-		return this.http.put<ISite>(route, site.toJson(),{
-			headers: { Authorization: `Bearer ${this.token}` }
-			}).pipe(
+		return this.http.put<ISite>(route, site.toJson()).pipe(
 			map(siteJson => Site.fromJson(siteJson))
 		);
 	}

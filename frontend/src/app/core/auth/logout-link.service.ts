@@ -1,22 +1,19 @@
-import { Injectable } from '@angular/core';
-import { Router } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+
 import { AuthService } from './auth-service.service';
 
-
-@Injectable({
-  providedIn: 'root'
-})
-export class LogoutLinkService {
-  constructor(private auth: AuthService, private router: Router) { }
-
-  canActivate() {
-
-    // Do nothing if already out
-    if(!this.auth.authenticated) { return false; }
-
-    // Signs-out and redirects to home
-    this.auth.logout();
-
-    return this.router.createUrlTree(['/']);
+/**
+ * Garde de la route `/logout` : déconnecte et renvoie à l'accueil.
+ *
+ * La déconnexion part vers le point de terminaison OIDC du realm, pour fermer
+ * aussi la session Keycloak — sans quoi un nouveau clic sur « se connecter »
+ * reconnecterait silencieusement la même personne.
+ */
+export const logoutLink: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  if (auth.authenticated) {
+    auth.logout();
   }
-}
+  return inject(Router).createUrlTree(['/']);
+};

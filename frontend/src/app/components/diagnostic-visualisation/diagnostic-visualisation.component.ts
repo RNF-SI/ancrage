@@ -160,7 +160,7 @@ export class DiagnosticVisualisationComponent implements OnDestroy{
           this.diag = cached;
           this.actors.set(cached.acteurs ?? []);
           this.displayedActorsForMap.set(cached.acteurs ?? []);
-          const user = this.authService.getCurrentUser();
+          const user = this.authService.getCurrentUser()!;
           this.id_role.set(user.id_role);
           this.is_read_only.set(!(user.id_role === cached.created_by) || !!cached.is_read_only);
           this.isLoading = false;
@@ -180,7 +180,7 @@ export class DiagnosticVisualisationComponent implements OnDestroy{
           this.themes.set(themes);
           this.actors.set(this.diagnostic().acteurs);
           this.displayedActorsForMap.set(this.diagnostic().acteurs);
-          const user = this.authService.getCurrentUser();
+          const user = this.authService.getCurrentUser()!;
           this.id_role.set(user.id_role);
 
           const isOwner = user.id_role === diag.created_by;

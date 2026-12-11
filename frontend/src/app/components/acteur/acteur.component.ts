@@ -118,7 +118,7 @@ export class ActeurComponent implements OnDestroy{
         this.title = this.labels.modifyActor;
         this.id_actor.set(id);
         this.slug.set(slugValue);
-        this.user_id = this.authService.getCurrentUser().id_role;
+        this.user_id = this.authService.getCurrentUser()!.id_role;
         const actor$ = this.actorService.get(this.id_actor(),this.slug());
         forkJoin([actor$, communes$, profils$,categories$]).subscribe(([actor,communes, profils,categories]) => {
           this.actor.set(actor);

@@ -36,7 +36,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
     sites = signal<Site[]>([])
 	
     private siteService = inject(SiteService);
-    user_role_id = this.authService.getCurrentUser().id_role;
+    user_role_id = this.authService.getCurrentUser()!.id_role;
     sites$ = toSignal(
       
       this.siteService.getAllByUser(this.user_role_id), 

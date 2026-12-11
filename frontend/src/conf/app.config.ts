@@ -1,7 +1,10 @@
 export const AppConfig = {
     "ID_APPLICATION_ANCRAGE":4,
-    "ID_APPLICATION_GEONATURE":5,
-    "API_ENDPOINT":"site de Geonature",
+    // Keycloak : realm du SI de RNF, client public propre à Ancrage
+    // (Authorization Code + PKCE, cf. core/auth/auth-service.service.ts).
+    "KEYCLOAK_URL": "https://keycloak.reserves-naturelles.org",
+    "KEYCLOAK_REALM": "si-rnf",
+    "KEYCLOAK_CLIENT_ID": "ancrage-spa",
     "appName": "Ancrage",
     "appTitle": "Ancrage Territorial",
     "appSubTitle": "Boîte à outils de diagnostic",

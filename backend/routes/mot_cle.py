@@ -3,10 +3,10 @@ from flask import request, jsonify
 from schemas.metier import MotCleSchema
 from routes import bp, joinedload
 from configs.logger_config import logger
-from pypnusershub.decorators import check_auth
+from auth import auth_requise
 
 @bp.route('/mots_cles/<int:id_diagnostic>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getAllMotCles(id_diagnostic):
     logger.info(f"📋 Requête GET - Mots-clés pour diagnostic ID={id_diagnostic}")
     
@@ -18,7 +18,7 @@ def getAllMotCles(id_diagnostic):
     return jsonify(usersObj)
 
 @bp.route('/mots_cles/theme/<int:id_acteur>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def getKeywordsByActor(id_acteur):
     logger.info(f"📋 Requête GET - Mots-clés liés à l'acteur ID={id_acteur}")
 
@@ -36,7 +36,7 @@ def getKeywordsByActor(id_acteur):
     return jsonify(schema.dump(mots_cles))
 
 @bp.route('/mot_cle/<int:id_mot_cle>', methods=['GET'])
-@check_auth(1)
+@auth_requise
 def get(id_mot_cle):
     
     mot_cle = MotCle.query.filter_by(id_mot_cle=id_mot_cle).first()
@@ -46,7 +46,7 @@ def get(id_mot_cle):
     return jsonify(mcObj)
 
 @bp.route('/mot_cle/<int:id_mot_cle>', methods=['PUT'])
-@check_auth(1)
+@auth_requise
 def rename(id_mot_cle):
     
     mot_cle = MotCle.query.filter_by(id_mot_cle=id_mot_cle).first()
@@ -63,7 +63,7 @@ def rename(id_mot_cle):
         return jsonify(mcObj)
 
 @bp.route('/mot_cle', methods=['POST'])
-@check_auth(1)    
+@auth_requise
 def create_mot_cle():
     data = request.get_json()
 
