@@ -7,6 +7,24 @@ from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from marshmallow import fields
 
 
+class AuteurFieldsMixin:
+    """created_by / modified_by, déclarés explicitement.
+
+    SQLAlchemyAutoSchema omet les colonnes porteuses d'une clé étrangère
+    (include_fk=False par défaut). Depuis que ces colonnes référencent
+    utilisateurs.t_roles, elles disparaissaient des réponses — et avec elles
+    le filtre « Mes diagnostics » et les droits d'édition du frontend.
+    """
+    created_by = fields.Integer(allow_none=True)
+    modified_by = fields.Integer(allow_none=True)
+
+
+class DiagnosticAuteurFieldsMixin:
+    """created_by / id_organisme d'un diagnostic, pour la même raison."""
+    created_by = fields.Integer(allow_none=True)
+    id_organisme = fields.Integer(allow_none=True)
+
+
 def _geometry_as_geojson(geometry):
     if geometry is None:
         return None
@@ -145,7 +163,7 @@ class CommuneSchema(SQLAlchemyAutoSchema):
         return _commune_code_dpt(obj)
 
 
-class SiteSchema(SQLAlchemyAutoSchema):
+class SiteSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     geom = fields.Function(serialize=_serialize_site_geom, allow_none=True)
     geom_pt = fields.Function(serialize=_serialize_site_geom_pt, allow_none=True)
 
@@ -177,7 +195,7 @@ class SiteSchema(SQLAlchemyAutoSchema):
             if habitat
     ] """
 
-class SiteFromDiagSchema(SQLAlchemyAutoSchema):
+class SiteFromDiagSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     geom = fields.Function(serialize=_serialize_site_geom, allow_none=True)
     geom_pt = fields.Function(serialize=_serialize_site_geom_pt, allow_none=True)
 
@@ -198,7 +216,7 @@ class SiteFromDiagSchema(SQLAlchemyAutoSchema):
         ]
 
 
-class DiagnosticSchema(SQLAlchemyAutoSchema):
+class DiagnosticSchema(DiagnosticAuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Diagnostic
         include_relationships = True
@@ -213,13 +231,13 @@ class DiagnosticSchema(SQLAlchemyAutoSchema):
         return ActeurOnDiagnosticSchema(many=True).dump(active_actors)
 
 
-class DiagnosticLiteSchema(SQLAlchemyAutoSchema):
+class DiagnosticLiteSchema(DiagnosticAuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Diagnostic
         load_instance = True
         exclude =  ("acteurs", "documents",'sites')
 
-class DiagnosticWithSitesSchema(SQLAlchemyAutoSchema):
+class DiagnosticWithSitesSchema(DiagnosticAuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Diagnostic
         load_instance = True
@@ -236,7 +254,7 @@ class DocumentSchema(SQLAlchemyAutoSchema):
     diagnostic = fields.Nested(lambda: DiagnosticLiteSchema)
 
 
-class ActeurSchema(SQLAlchemyAutoSchema):
+class ActeurSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         include_relationships = True
@@ -249,7 +267,7 @@ class ActeurSchema(SQLAlchemyAutoSchema):
     profil = fields.Nested(lambda: NomenclatureLightSchema)
     statut_entretien = fields.Nested(lambda: NomenclatureLightSchema)
 
-class ActeurWithoutResponsesSchema(SQLAlchemyAutoSchema):
+class ActeurWithoutResponsesSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         include_relationships = True
@@ -262,7 +280,7 @@ class ActeurWithoutResponsesSchema(SQLAlchemyAutoSchema):
     statut_entretien = fields.Nested(lambda: NomenclatureLightSchema)
 
 
-class ActeurOnDiagnosticSchema(SQLAlchemyAutoSchema):
+class ActeurOnDiagnosticSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         load_instance = True
@@ -287,7 +305,7 @@ class ReponseExportSchema(SQLAlchemyAutoSchema):
     valeur_reponse = fields.Nested(lambda: NomenclatureLightSchema)
 
 
-class ActeurExportSchema(SQLAlchemyAutoSchema):
+class ActeurExportSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         load_instance = True
@@ -327,7 +345,7 @@ class ReponseFullExportSchema(SQLAlchemyAutoSchema):
     mots_cles = fields.Nested(lambda: MotCleExportLightSchema, many=True)
 
 
-class ActeurFullExportSchema(SQLAlchemyAutoSchema):
+class ActeurFullExportSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         load_instance = True
@@ -339,7 +357,7 @@ class ActeurFullExportSchema(SQLAlchemyAutoSchema):
     reponses = fields.Nested(lambda: ReponseFullExportSchema, many=True, exclude=("acteur",))
 
 
-class ActeurImportSchema(SQLAlchemyAutoSchema):
+class ActeurImportSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         load_instance = True
@@ -361,7 +379,7 @@ class QuestionSchema(SQLAlchemyAutoSchema):
     reponses = fields.Nested(lambda: ReponseSchema, exclude=("question",))
     theme = fields.Nested(lambda: NomenclatureSchema, exclude=("questions",))
 
-class ActeurLiteSchema(SQLAlchemyAutoSchema):
+class ActeurLiteSchema(AuteurFieldsMixin, SQLAlchemyAutoSchema):
     class Meta:
         model = Acteur
         load_instance = True

@@ -64,7 +64,7 @@ python -m pytest tests/test_routes_complete.py::test_name -v   # one test
 - **Route auth**: routes are protected with `@auth_requise` from `auth.py`, placed under `@bp.route(...)`. Follow this on new endpoints; note that a few existing read routes lack it. The authenticated user is `g.utilisateur` (a `Role`). **`created_by` / `modified_by` are always set server-side from `g.utilisateur.id_role`, never from the request body.**
 - **Shared query helpers** live in `routes/functions.py` (e.g. `checkCCG`, `required_questions_query`), not in the route modules. Put cross-route business logic there.
 - **Models**: all SQLAlchemy models in the single file `models/models.py` (~250 lines). Business tables are prefixed `t_`, association tables `cor_*`. Geographic models use GeoAlchemy2 geometry columns (`Site.geom` MULTIPOLYGON, `Site.geom_pt` POINT, SRID 4326).
-- **Schemas**: Marshmallow (de)serialization in `schemas/metier.py`.
+- **Schemas**: Marshmallow (de)serialization in `schemas/metier.py`. **`SQLAlchemyAutoSchema` silently drops foreign-key columns** (`include_fk=False`). `created_by` / `modified_by` / `id_organisme` reference `utilisateurs` tables, so they are declared explicitly through `AuteurFieldsMixin` / `DiagnosticAuteurFieldsMixin`. A new schema for `Site`, `Acteur` or `Diagnostic` must use the mixin: `tests/test_schemas_auteurs.py` checks this. Without it, the frontend's edit rights and the "Mes diagnostics" filter compare against `undefined`.
 - **Config modules**: `configs/logger_config.py`, `configs/mail_config.py` — distinct from the root `config.py`.
 - Root-level scripts (`add_*_column.py`, `cleanup_ghost_data.py`, `feed_*.py`, `questions.py`) are one-off maintenance/seed utilities run manually.
 
@@ -110,23 +110,24 @@ Adapted from tourbières, with one difference that drives the whole design: Ancr
 **Frontend** (`core/auth/`):
 1. A guard calls `beginKeycloakLogin()`, which stores a PKCE `code_verifier` and a `state` in `sessionStorage`, then redirects to the realm.
 2. `AuthCallbackComponent` checks the `state`, then exchanges the code for tokens (stored in `localStorage`).
-3. It then calls **`GET /me`**, whose answer (`id_role`, names, organisme) is what `getCurrentUser()` returns. A 403 means the account could not be recorded (see the conflict case below): the page asks the user to contact support and offers to log in with another account.
+3. It then calls **`GET /me`**, whose answer (`id_role`, names, organisme) is what `getCurrentUser()` returns. A 403 means the account could not be recorded: the page asks the user to contact support and offers to log in with another account.
 4. `apiTokenInterceptor` adds the access token **only to requests to `environment.flask_server`** and refreshes it when needed. Services must not set `Authorization` themselves. Don't send it to Keycloak either: on the token endpoint, the header breaks the code exchange.
 
 **Backend** (`auth.py`), `@auth_requise` on every protected route:
 - **Local validation**: JWKS, cached by `PyJWKClient`. The audience check is done by hand, on `aud` or else `azp` = `KEYCLOAK_APP_CLIENT_ID`, because Keycloak often puts `account` in `aud`.
 - **Access is checked by Keycloak, not by the app**, as in GeoNature. The "Client Access Guard" script in the realm's browser flow requires the `access` client role of `ancrage-spa`, granted through a role mapping on the group `/applications/ancrage`. It refuses the login before any code is issued, with the generic message "invalid user or password, or access not authorized", which doesn't confirm that the credentials were right. A valid token for `ancrage-spa` therefore counts as authorization. **Don't add a group check in the app**: it duplicates Keycloak and leaks which accounts exist.
-- **Identity**: the user is looked up by `uuid_role` = `sub`. On a first login:
-  - if the token carries the `legacy_id_role` claim (accounts inherited from UsersHub), that id is kept, which stays consistent with existing data;
-  - if not (accounts created directly in Keycloak, which will soon be the norm), the id is taken from `utilisateurs.t_roles_id_role_seq`. It starts at 1 000 000 so it never collides with a UsersHub id. That id will differ from the one other applications use; this is intended, since only the uuid links the applications.
-  - If a `legacy_id_role` is already held by another uuid, the login is refused (403). Someone else's data is never reassigned silently.
-- **Provisioning**: the user is copied into `utilisateurs.t_roles` on their first request. `/me` refreshes names, e-mail and organisme on every new session.
+- **Identity**: the user is looked up by `uuid_role` = `sub`. When the `sub` is unknown (first login):
+  - **Look for UsersHub inheritance.** The inscription platform puts the attributes `legacy_id_role` and `uuid_role` (the UsersHub uuid) on inherited accounts. **The `sub` is not always the UsersHub uuid**: an account recreated in Keycloak keeps its old uuid only in that attribute. Both are read from the token if a mapper puts them there, otherwise from the account through the Admin API, so no mapper is required.
+  - **Inherited account**: if a local row matches the `legacy_id_role` or the old `uuid_role` (typically a row reloaded by the switch script), it is **re-bound to the `sub`**, which is logged. No new row is created.
+  - **Account created directly in Keycloak** (no such attribute): the id is taken from `utilisateurs.t_roles_id_role_seq`, which starts at 1 000 000 so it never collides with a UsersHub id. That id will differ from the one other applications use; this is intended, since only the uuid links the applications.
+  - **Admin API unreachable during a first login**: 503. This is deliberate. Creating a second identity for an inherited user would split their data, and it can't be merged automatically afterwards.
+- **Provisioning**: the user is copied into `utilisateurs.t_roles` on their first request. `/me` refreshes names, e-mail and organisme. The frontend calls it at login **and once per application load** (`restoreSession()`, also triggered by `nav-home`), because the user cached in `localStorage` can be stale: names, organisme, or even `id_role` after an account has been re-bound to its UsersHub row. If `/me` fails for a transient reason, the cached user is kept; on a 401/403, the session is cleared.
 - **Organisme**: it is a group `/organismes/<slug>` whose attributes (`id_organisme`, `nom_organisme`, `uuid_organisme`) are not in the token. They are read through the Admin API with the service account `KEYCLOAK_ADMIN_CLIENT_ID` / `_SECRET`, whose token is cached. If that call fails, login still succeeds and the known organisme is kept.
 - **Fails closed**: missing config gives 503, never an open route. Failure causes are logged, not returned to the client.
 
 **Keycloak setup this relies on** (realm `si-rnf`):
 - **`ancrage-spa` client**: public, standard flow, PKCE S256. Redirect URIs `<origin>/auth/callback`, post-logout `<origin>/`, web origins `<origin>`, for both the production domain and `http://localhost:4200`.
-- **Mapper on `ancrage-spa`**, in the access token: *User Attribute* `legacy_id_role` → claim `legacy_id_role`. It is optional (without it, every new user gets a sequence id) but it keeps the UsersHub id of inherited accounts. No groups mapper is needed.
+- **No mapper is required.** Inheritance is read through the Admin API. Mappers for `legacy_id_role` / `uuid_role` in the access token only save one API call on first login.
 - **`access` client role** on `ancrage-spa`, granted by role mapping to the group `/applications/ancrage`, which contains the users. The realm's browser flow must include the Client Access Guard (GeoNature's "Présentation Keycloak et GeoNature" deck, `GeoNature/tmp/deck-keycloak`).
 - **`ancrage-admin` client**: confidential, service account only, with the `realm-management` roles `view-users` and `query-groups`.
 

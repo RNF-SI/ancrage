@@ -64,6 +64,9 @@ export class NavHomeComponent implements OnInit,AfterViewInit,OnDestroy {
   private resizeHandler?: () => void;
 
   ngOnInit(): void {
+    // Recharge l'utilisateur connecté (/me) dès le démarrage, pour que le
+    // bandeau n'affiche pas celui d'une session précédente.
+    this._authService.restoreSession().subscribe();
     // Écoute les changements de route
     this.routerSub = this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))

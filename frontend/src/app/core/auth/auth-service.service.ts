@@ -40,6 +40,13 @@ export class AccesRefuseError extends Error {}
 export class AuthService {
   private http = inject(HttpClient);
   private restoreInFlight: Observable<boolean> | null = null;
+  /**
+   * `/me` déjà appelé depuis le chargement de l'application. L'utilisateur
+   * gardé en `localStorage` peut dater d'une session précédente (nom,
+   * organisme, et même id_role quand le compte a été rattaché à sa ligne
+   * UsersHub entre-temps) : on le recharge une fois par démarrage.
+   */
+  private utilisateurAJour = false;
 
   private get kc() {
     return {
@@ -169,7 +176,10 @@ export class AuthService {
   /** Charge l'utilisateur depuis l'API et le mémorise. */
   chargerUtilisateur(): Observable<User> {
     return this.http.get<User>(`${environment.flask_server}me`).pipe(
-      tap((user) => localStorage.setItem(LS_CURRENT_USER, JSON.stringify(user))),
+      tap((user) => {
+        localStorage.setItem(LS_CURRENT_USER, JSON.stringify(user));
+        this.utilisateurAJour = true;
+      }),
       catchError((err: { status?: number }) => {
         if (err?.status === 403) {
           throw new AccesRefuseError('compte non rattaché à Ancrage');
@@ -301,14 +311,20 @@ export class AuthService {
         if (!ok) {
           return of(false);
         }
-        if (localStorage.getItem(LS_CURRENT_USER)) {
+        if (this.utilisateurAJour && localStorage.getItem(LS_CURRENT_USER)) {
           return of(true);
         }
-        // Jetons présents mais utilisateur inconnu (connexion interrompue
-        // avant /me) : on le recharge plutôt que de renvoyer vers Keycloak.
+        // Premier passage depuis le chargement : l'utilisateur mémorisé peut
+        // être périmé, on le recharge depuis l'API.
         return this.chargerUtilisateur().pipe(
           map(() => true),
-          catchError(() => {
+          catchError((err: { status?: number }) => {
+            // Une panne passagère de l'API ne déconnecte pas : on garde
+            // l'utilisateur mémorisé s'il y en a un. Un refus, si.
+            const refus = err instanceof AccesRefuseError || err?.status === 401;
+            if (!refus && localStorage.getItem(LS_CURRENT_USER)) {
+              return of(true);
+            }
             this.cleanLocalStorage();
             return of(false);
           })

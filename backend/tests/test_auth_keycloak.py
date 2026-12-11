@@ -20,6 +20,8 @@ ID_ROLE = 990000001
 ID_ORGANISME = 990000001
 SUB = "6f1c3c1e-0000-4000-8000-000000000001"
 AUTRE_SUB = "6f1c3c1e-0000-4000-8000-000000000002"
+#: uuid UsersHub d'un compte hérité, différent de son sub Keycloak.
+UUID_USERSHUB = "6f1c3c1e-0000-4000-8000-000000000003"
 
 CLE = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
@@ -54,9 +56,11 @@ def client_kc(app, client, monkeypatch):
     jwks = MagicMock()
     jwks.get_signing_key_from_jwt.return_value = MagicMock(key=CLE.public_key())
     monkeypatch.setattr(auth, "_client_jwks", lambda url, timeout: jwks)
+    # Par défaut, un compte Keycloak sans attribut hérité d'UsersHub.
+    monkeypatch.setattr(auth, "attributs_keycloak", lambda sub: {})
     yield client
     db.session.rollback()
-    Role.query.filter(Role.uuid_role.in_([SUB, AUTRE_SUB])).delete()
+    Role.query.filter(Role.uuid_role.in_([SUB, AUTRE_SUB, UUID_USERSHUB])).delete()
     Role.query.filter_by(id_role=ID_ROLE).delete()
     Organisme.query.filter_by(id_organisme=ID_ORGANISME).delete()
     db.session.commit()
@@ -110,12 +114,47 @@ class TestIdentite:
             rv = get_me(client_kc, jeton(legacy_id_role=None))
         assert rv.get_json()["id_role"] == ID_ROLE
 
-    def test_legacy_id_role_deja_pris_par_un_autre_compte_403(self, client_kc):
+
+
+class TestHeritageUsersHub:
+    """Un compte hérité retrouve sa ligne même si son sub n'est pas son uuid UsersHub."""
+
+    @pytest.fixture
+    def ligne_rechargee(self, client_kc):
+        """Ligne telle que la bascule l'a recopiée : uuid UsersHub, pas le sub."""
+        db.session.add(Role(id_role=ID_ROLE, uuid_role=UUID_USERSHUB, identifiant="ancien", active=True))
+        db.session.commit()
+
+    def test_rattache_par_legacy_id_role_lu_par_l_admin_api(self, client_kc, ligne_rechargee, monkeypatch):
+        monkeypatch.setattr(auth, "attributs_keycloak", lambda sub: {"legacy_id_role": [str(ID_ROLE)]})
         with patch.object(auth, "organisme_keycloak", return_value=None):
-            get_me(client_kc, jeton())
-            rv = get_me(client_kc, jeton(sub=AUTRE_SUB))
-        assert rv.status_code == 403
-        assert Role.query.filter_by(uuid_role=AUTRE_SUB).first() is None
+            rv = get_me(client_kc, jeton(legacy_id_role=None))
+        assert rv.status_code == 200
+        assert rv.get_json()["id_role"] == ID_ROLE
+        assert str(db.session.get(Role, ID_ROLE).uuid_role) == SUB
+        assert Role.query.filter_by(uuid_role=SUB).count() == 1
+
+    def test_rattache_par_uuid_usershub(self, client_kc, ligne_rechargee, monkeypatch):
+        monkeypatch.setattr(auth, "attributs_keycloak", lambda sub: {"uuid_role": [UUID_USERSHUB]})
+        with patch.object(auth, "organisme_keycloak", return_value=None):
+            rv = get_me(client_kc, jeton(legacy_id_role=None))
+        assert rv.get_json()["id_role"] == ID_ROLE
+
+    def test_claim_du_jeton_dispense_de_l_admin_api(self, client_kc, ligne_rechargee, monkeypatch):
+        admin = MagicMock()
+        monkeypatch.setattr(auth, "attributs_keycloak", admin)
+        with patch.object(auth, "organisme_keycloak", return_value=None):
+            rv = get_me(client_kc, jeton())
+        assert rv.get_json()["id_role"] == ID_ROLE
+        admin.assert_not_called()
+
+    def test_admin_api_injoignable_refuse_la_premiere_connexion(self, client_kc, monkeypatch):
+        def panne(sub):
+            raise auth.requests.ConnectionError("refusé")
+        monkeypatch.setattr(auth, "attributs_keycloak", panne)
+        rv = get_me(client_kc, jeton(legacy_id_role=None))
+        assert rv.status_code == 503
+        assert Role.query.filter_by(uuid_role=SUB).first() is None
 
 
 class TestProvisionnement:

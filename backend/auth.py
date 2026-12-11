@@ -12,12 +12,17 @@ Le frontend obtient ses jetons du realm du SI de RNF (client public
 - l'y crée à sa première requête, et le met à jour, organisme compris, à
   chaque appel de `/me`.
 
-L'`id_role` n'est que la clé locale que portent created_by / modified_by. Un
-compte hérité d'UsersHub garde le sien (claim `legacy_id_role`, posé par la
-plateforme d'inscription). Un compte créé directement dans Keycloak n'en a
-pas : Ancrage lui en tire un de `utilisateurs.t_roles_id_role_seq`, qui part
-de 1 000 000 pour ne jamais rencontrer un identifiant UsersHub. Cet id_role
-diverge de celui des autres applications ; seul l'uuid fait le lien.
+L'`id_role` n'est que la clé locale que portent created_by / modified_by. À
+la première connexion d'un `sub` inconnu, on cherche si le compte est hérité
+d'UsersHub : la plateforme d'inscription pose sur le compte Keycloak les
+attributs `legacy_id_role` et `uuid_role` (l'uuid UsersHub, qui n'est pas
+toujours le `sub`). Ils sont lus dans le jeton s'il les porte, sinon par
+l'Admin API — aucun mapper n'est donc nécessaire. Une ligne locale qui
+correspond à l'un d'eux est rattachée au `sub` au lieu d'en créer une autre.
+Un compte créé directement dans Keycloak n'a ni l'un ni l'autre : Ancrage lui
+tire un id_role de `utilisateurs.t_roles_id_role_seq`, qui part de 1 000 000
+pour ne jamais rencontrer un identifiant UsersHub. Cet id_role diverge de
+celui des autres applications ; seul l'uuid fait le lien.
 
 Le contrôle d'accès n'est pas fait ici mais dans Keycloak, comme pour
 GeoNature : le script « Client Access Guard » du browser flow exige le rôle
@@ -36,6 +41,7 @@ n'existe volontairement aucun indicateur pour désactiver la vérification.
 """
 
 import time
+import uuid
 from datetime import datetime
 from functools import wraps
 
@@ -133,19 +139,50 @@ def verifier_jeton(token):
     return claims
 
 
-def legacy_id_role(claims):
-    """`id_role` hérité d'UsersHub porté par le jeton, ou None s'il n'y en a pas."""
-    brut = claims.get(current_app.config.get("KEYCLOAK_CLAIM_ID_ROLE", "legacy_id_role"))
-    # Un mapper d'attribut multivalué produit une liste.
+def _premiere_valeur(brut):
+    """Un attribut Keycloak, ou un mapper multivalué, donne une liste."""
     if isinstance(brut, list):
         brut = brut[0] if brut else None
-    if brut in (None, ""):
+    return None if brut in (None, "") else brut
+
+
+def _id_role_hérité(brut, sub):
+    brut = _premiere_valeur(brut)
+    if brut is None:
         return None
     try:
         return int(brut)
     except (TypeError, ValueError):
-        current_app.logger.warning("legacy_id_role inexploitable (%r) pour %s, ignoré", brut, claims.get("sub"))
+        current_app.logger.warning("legacy_id_role inexploitable (%r) pour %s, ignoré", brut, sub)
         return None
+
+
+def _uuid_hérité(brut, sub):
+    brut = _premiere_valeur(brut)
+    if brut is None:
+        return None
+    try:
+        return str(uuid.UUID(str(brut)))
+    except ValueError:
+        current_app.logger.warning("uuid_role inexploitable (%r) pour %s, ignoré", brut, sub)
+        return None
+
+
+def heritage_usershub(claims):
+    """`(id_role, uuid)` UsersHub du compte, chacun pouvant valoir None.
+
+    Lus dans le jeton s'il les porte, sinon dans les attributs du compte par
+    l'Admin API. Si celle-ci est injoignable, l'exception remonte : mieux vaut
+    refuser une première connexion que créer une seconde identité à un
+    utilisateur qui en a déjà une.
+    """
+    sub = claims["sub"]
+    sources = [claims]
+    if _premiere_valeur(claims.get("legacy_id_role")) is None and _premiere_valeur(claims.get("uuid_role")) is None:
+        sources.append(attributs_keycloak(sub))
+    source = sources[-1]
+    return (_id_role_hérité(source.get("legacy_id_role"), sub),
+            _uuid_hérité(source.get("uuid_role"), sub))
 
 
 def _nouvel_id_role():
@@ -155,16 +192,23 @@ def _nouvel_id_role():
 def _role_pour_nouveau_compte(claims, maintenant):
     """Ligne `t_roles` à créer — ou à rattacher — pour un `sub` encore inconnu."""
     sub = claims["sub"]
-    id_role = legacy_id_role(claims)
-    if id_role is not None:
-        existant = db.session.get(Role, id_role)
-        if existant is not None:
-            # Même id_role déjà pris par un autre compte Keycloak : on ne
-            # réattribue pas silencieusement les données de quelqu'un d'autre.
-            raise AccesRefuse(
-                f"legacy_id_role {id_role} de {sub} déjà rattaché à l'uuid {existant.uuid_role}"
-            )
-    else:
+    id_role, uuid_usershub = heritage_usershub(claims)
+
+    existant = db.session.get(Role, id_role) if id_role is not None else None
+    if existant is None and uuid_usershub:
+        existant = Role.query.filter_by(uuid_role=uuid_usershub).first()
+    if existant is not None:
+        # Compte hérité, déjà connu sous son uuid UsersHub (ligne rechargée par
+        # la bascule) : on le rattache au sub. Les attributs viennent de la
+        # plateforme d'inscription, l'utilisateur ne peut pas les modifier.
+        current_app.logger.info(
+            "id_role %s rattaché au compte Keycloak %s (uuid précédent : %s)",
+            existant.id_role, sub, existant.uuid_role,
+        )
+        existant.uuid_role = sub
+        return existant
+
+    if id_role is None:
         id_role = _nouvel_id_role()
     role = Role(id_role=id_role, uuid_role=sub, date_insert=maintenant, active=True)
     db.session.add(role)
@@ -192,18 +236,28 @@ def _jeton_admin_api(reglages):
     return _jeton_admin["valeur"]
 
 
-def organisme_keycloak(sub):
-    """Attributs du groupe `/organismes/<slug>` de l'utilisateur, ou None."""
+def _admin_get(chemin, **params):
     reglages = _reglages()
     jeton = _jeton_admin_api(reglages)
     reponse = requests.get(
-        f"{reglages['base_url']}/admin/realms/{reglages['realm']}/users/{sub}/groups",
-        params={"briefRepresentation": "false"},
+        f"{reglages['base_url']}/admin/realms/{reglages['realm']}{chemin}",
+        params=params,
         headers={"Authorization": f"Bearer {jeton}"},
         timeout=reglages["timeout"],
     )
     reponse.raise_for_status()
-    organismes = [gr for gr in reponse.json() if (gr.get("path") or "").startswith("/organismes/")]
+    return reponse.json()
+
+
+def attributs_keycloak(sub):
+    """Attributs du compte Keycloak (`legacy_id_role`, `uuid_role`…)."""
+    return _admin_get(f"/users/{sub}").get("attributes") or {}
+
+
+def organisme_keycloak(sub):
+    """Attributs du groupe `/organismes/<slug>` de l'utilisateur, ou None."""
+    groupes = _admin_get(f"/users/{sub}/groups", briefRepresentation="false")
+    organismes = [gr for gr in groupes if (gr.get("path") or "").startswith("/organismes/")]
     if not organismes:
         return None
     if len(organismes) > 1:
