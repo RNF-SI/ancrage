@@ -42,8 +42,8 @@ Only a handful of `.spec.ts` files exist; most components are untested.
 ### Backend (`cd backend`, venv with Python 3.13 active)
 ```bash
 pip install -r requirements.txt
-flask db migrate -m "message"   # only after model changes
-flask db upgrade                # apply migrations
+flask db upgrade                # apply versioned migrations (every deploy)
+flask db migrate -m "message"   # after a model change: generate, REVIEW, commit the file
 python feed_database.py         # load initial business data (feed_data.py also exists)
 python questions.py             # (re)load questionnaire definitions
 python run.py                   # dev server (debug=True). Production: gunicorn behind nginx/apache
@@ -66,7 +66,7 @@ python -m pytest tests/test_routes_complete.py::test_name -v   # one test
 - **Models**: all SQLAlchemy models in the single file `models/models.py` (~250 lines). Business tables are prefixed `t_`, association tables `cor_*`. Geographic models use GeoAlchemy2 geometry columns (`Site.geom` MULTIPOLYGON, `Site.geom_pt` POINT, SRID 4326).
 - **Schemas**: Marshmallow (de)serialization in `schemas/metier.py`. **`SQLAlchemyAutoSchema` silently drops foreign-key columns** (`include_fk=False`). `created_by` / `modified_by` / `id_organisme` reference `utilisateurs` tables, so they are declared explicitly through `AuteurFieldsMixin` / `DiagnosticAuteurFieldsMixin`. A new schema for `Site`, `Acteur` or `Diagnostic` must use the mixin: `tests/test_schemas_auteurs.py` checks this. Without it, the frontend's edit rights and the "Mes diagnostics" filter compare against `undefined`.
 - **Config modules**: `configs/logger_config.py`, `configs/mail_config.py` — distinct from the root `config.py`.
-- Root-level scripts (`add_*_column.py`, `cleanup_ghost_data.py`, `feed_*.py`, `questions.py`) are one-off maintenance/seed utilities run manually.
+- Root-level scripts (`cleanup_ghost_data.py`, `feed_*.py`, `questions.py`) and `scripts/` are **data** seed or maintenance utilities, run manually. Schema changes never go there: they go in a migration.
 
 ### Domain model (the part that spans many files)
 
@@ -133,12 +133,14 @@ Adapted from tourbières, with one difference that drives the whole design: Ancr
 
 ### Local user tables (`utilisateurs` schema)
 
-`utilisateurs.t_roles` and `utilisateurs.bib_organismes` are **ordinary local tables** (models `Role`, `Organisme`). `uuid_role` is `NOT NULL UNIQUE` and is the lookup key. `id_role` is either the UsersHub id or a value from `t_roles_id_role_seq` (≥ 1 000 000); `id_organisme` keeps the Keycloak group attribute. No passwords are stored. They used to be postgres_fdw foreign tables pointing at geonature_global. `scripts/bascule_utilisateurs_locaux.py` (`--dry-run` / `--execute`, idempotent, one transaction) does the switch, once per environment:
+`utilisateurs.t_roles` and `utilisateurs.bib_organismes` are **ordinary local tables** (models `Role`, `Organisme`). `uuid_role` is `NOT NULL UNIQUE` and is the lookup key. `id_role` is either the UsersHub id or a value from `t_roles_id_role_seq` (≥ 1 000 000); `id_organisme` keeps the Keycloak group attribute. No passwords are stored. They used to be postgres_fdw foreign tables pointing at geonature_global. Migration `0002_utilisateurs_locaux` does the switch, in one transaction, and also works on a database that is already switched:
 1. copies the users cited in `t_diagnostics` / `t_sites` / `t_acteurs`, plus their organismes;
 2. drops the foreign tables;
 3. sets the `0` ("unknown author") values to NULL;
 4. adds FKs from `created_by`, `modified_by` and `t_diagnostics.id_organisme`;
-5. creates the `id_role` sequence. On an already switched database, rerunning the script only (re)creates the sequence and the `NOT NULL` on `uuid_role`.
+5. creates the `id_role` sequence and the missing spatial indexes on `t_sites`.
+
+If a cited id can't be found, it stops with nothing modified.
 
 So the tables only contain Ancrage users: the ones cited by existing data plus whoever has logged in since.
 
@@ -160,8 +162,13 @@ So the tables only contain Ancrage users: the ones cited by existing data plus w
 
 ## Database & Migrations
 
-PostgreSQL with PostGIS. On model changes: `flask db migrate -m "..."` then `flask db upgrade`. **`backend/migrations/` is gitignored**, so migrations are environment-local — coordinate schema changes via model edits and regeneration, never by committing migration files.
-
+PostgreSQL with PostGIS. **The schema is managed only through Alembic migrations, versioned in `backend/migrations/versions/`.** No manual SQL or Python script for schema changes.
+- **Changing the schema**: edit `models/models.py`, run `flask db migrate -m "..."`, **review** the generated file (autogenerate misses or mangles some things), run `flask db upgrade`, and commit the file together with the model change. `flask db check` must then report nothing.
+- **`migrations/env.py`** manages two schemas, `public` and `utilisateurs`, and ignores everything else. It uses GeoAlchemy2's `alembic_helpers`: Geometry columns and their GiST indexes are rendered as `create_geospatial_*`, and PostGIS tables (`spatial_ref_sys`…) are ignored.
+- **`0001_etat_initial`**: the business schema before Keycloak, including `CREATE EXTENSION postgis`. A blank database is fully built by `flask db upgrade`.
+- **`0002_utilisateurs_locaux`**: the local user tables (see above).
+- **A database created before the migrations were versioned** (production, an old local copy): run once `flask db stamp --purge 0001 && flask db upgrade`. `--purge` drops the orphan local revision, e.g. `081ef75dc604`.
+- A data change that goes with a schema change (backfill, cleanup of the `0` authors…) belongs in the same migration, with `op.execute`.
 ## Notes
 
 - Linux-targeted (use WSL on Windows).

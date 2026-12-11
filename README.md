@@ -72,12 +72,24 @@ pip install -r requirements.txt
 
 ## 5) Migrations base de données
 
-Si les modèles ont changé (ou première installation) :
+Le schéma est géré **uniquement** par les migrations versionnées dans `backend/migrations/versions/`. À chaque déploiement, depuis `backend/` :
 
 ```bash
-flask db migrate -m "Premiere migration"
 flask db upgrade
 ```
+
+**Première installation** : `flask db upgrade` construit tout le schéma, extension PostGIS comprise, sur une base vide.
+
+**Base existante créée avant le versionnement des migrations** (à faire une seule fois) :
+
+```bash
+flask db stamp --purge 0001
+flask db upgrade
+```
+
+`stamp` positionne la base sur l'état initial sans rien exécuter, et `--purge` efface une révision locale orpheline. `upgrade` applique ensuite la révision `0002`. Si `utilisateurs` contient encore les tables étrangères vers geonature_global, `0002` recopie les utilisateurs cités par les données et supprime ces tables, en s'arrêtant sans rien modifier si un identifiant est introuvable. Le serveur étranger `usershub_server` n'est pas supprimé : `DROP SERVER usershub_server CASCADE` une fois la bascule vérifiée.
+
+**Modifier le schéma** : modifier les modèles, puis `flask db migrate -m "description"`. Relire le fichier généré, `flask db upgrade`, et versionner le fichier avec le changement de modèle.
 
 Puis importer les scripts SQL (communes, départements, régions) si nécessaire.
 

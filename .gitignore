@@ -6,7 +6,8 @@ ENV/
 infographies/info-1/images/Trac�-292-p-500.png
 infographies/info-1/images/*
 infographies/info-1/*
-backend/migrations/*
+backend/migrations/__pycache__/
+backend/migrations/versions/__pycache__/
 backend/__pycache__/*
 backend/models/__pycache__/*
 backend/schemas/__pycache__/*

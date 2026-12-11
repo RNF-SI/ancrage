@@ -28,7 +28,7 @@ class Organisme(db.Model):
     __table_args__ = {'schema': 'utilisateurs'}
 
     id_organisme = db.Column(db.Integer, primary_key=True, autoincrement=False)
-    uuid_organisme = db.Column(db.String)
+    uuid_organisme = db.Column(UUID(as_uuid=False))
     nom_organisme = db.Column(db.String, nullable=False)
     date_update = db.Column(db.DateTime)
 
